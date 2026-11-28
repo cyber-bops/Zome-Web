@@ -121,7 +121,7 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
       setState('live')
     } catch (e) {
       setState('no-camera')
-      if ((e as DOMException)?.name === 'NotAllowedError') setProblem('Camera access is off for Zome. Allow it in your browser’s settings, then try again, or choose a photo instead.')
+      if ((e as DOMException)?.name === 'NotAllowedError') setProblem('denied')
     }
   }, [])
 
@@ -163,7 +163,7 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
     : state === 'live'
       ? <button type="button" className="btn span" onClick={snap}>Take photo</button>
       : state === 'no-camera'
-        ? <><button type="button" className="btn soft" onClick={() => void start()}>Try again</button><button type="button" className="btn" onClick={() => input.current?.click()}>Choose a photo</button></>
+        ? <button type="button" className="btn span" onClick={() => input.current?.click()}>Choose a photo</button>
         : <button type="button" className="btn span" disabled>Take photo</button>
 
   return (
@@ -177,9 +177,9 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
         {state === 'no-camera' && <span className="selfie-wait">No camera</span>}
       </div>
       {state === 'no-camera'
-        ? <p className="selfie-note">{problem ?? 'We couldn’t open a camera here. You can choose a clear, recent photo of your face instead.'}</p>
+        ? <p className="selfie-note">{problem === 'denied' ? 'Camera access is off for Zome.' : 'We couldn’t open a camera here.'} Allow camera access, then <button type="button" className="text-link" onClick={() => void start()}>try again</button>, or choose a clear, recent photo of your face.</p>
         : <ul className="selfie-tips" aria-label="Tips"><li>Good light</li><li>Face the camera</li><li>No glasses or cap</li></ul>}
-      {problem && state !== 'no-camera' && <p className="err" role="alert">{problem}</p>}
+      {problem && problem !== 'denied' && <p className="err" role="alert">{problem}</p>}
     </Sheet>
   )
 }

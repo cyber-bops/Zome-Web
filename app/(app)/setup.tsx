@@ -163,21 +163,23 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
     : state === 'live'
       ? <button type="button" className="btn span" onClick={snap}>Take photo</button>
       : state === 'no-camera'
-        ? <><button type="button" className="btn soft" onClick={() => void start()}>Try the camera again</button><button type="button" className="btn" onClick={() => input.current?.click()}>Choose a photo</button></>
-        : <button type="button" className="btn span" disabled>Opening camera…</button>
+        ? <><button type="button" className="btn soft" onClick={() => void start()}>Try again</button><button type="button" className="btn" onClick={() => input.current?.click()}>Choose a photo</button></>
+        : <button type="button" className="btn span" disabled>Take photo</button>
 
   return (
-    <Sheet eyebrow="Set up" title="Take a selfie" lede="We’ll match it to the photo on your BVN or NIN. Face the camera in good light, on your own, without glasses or a cap." onClose={close} foot={foot}>
+    <Sheet eyebrow="Set up" title="Take a selfie" lede="We’ll match it to the photo on your BVN or NIN." onClose={close} foot={foot}>
       <input ref={input} className="sr" type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { void pick(e.target.files?.[0]); e.target.value = '' }} />
-      <div className="selfie-frame">
-        {state === 'live' && <video ref={video} className="selfie-video" playsInline muted autoPlay aria-label="Your camera" />}
+      <div className={`selfie-cam ${state}`}>
+        {state === 'live' && <video ref={video} playsInline muted autoPlay aria-label="Your camera" />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {state === 'shot' && photo && <img className="selfie-shot" src={photo} alt="Your selfie" />}
-        {(state === 'starting' || state === 'no-camera') && <div className="selfie-blank" aria-hidden="true" />}
-        <span className="selfie-oval" aria-hidden="true" />
+        {state === 'shot' && photo && <img src={photo} alt="Your selfie" />}
+        {state === 'starting' && <span className="selfie-wait">Opening camera…</span>}
+        {state === 'no-camera' && <span className="selfie-wait">No camera</span>}
       </div>
-      {state === 'no-camera' && !problem && <p className="small center">We couldn’t open a camera here. Choose a clear, recent photo of your face instead.</p>}
-      {problem && <p className="err" role="alert">{problem}</p>}
+      {state === 'no-camera'
+        ? <p className="selfie-note">{problem ?? 'We couldn’t open a camera here. You can choose a clear, recent photo of your face instead.'}</p>
+        : <ul className="selfie-tips" aria-label="Tips"><li>Good light</li><li>Face the camera</li><li>No glasses or cap</li></ul>}
+      {problem && state !== 'no-camera' && <p className="err" role="alert">{problem}</p>}
     </Sheet>
   )
 }

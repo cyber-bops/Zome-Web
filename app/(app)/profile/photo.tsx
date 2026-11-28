@@ -83,7 +83,7 @@ export function ProfilePhoto({ initials, photoUrl }: { initials: string; photoUr
         </button>
         <div className="grow">
           <b>{photoUrl ? 'Your photo' : 'No photo yet'}</b>
-          <span className="sub">A JPEG, PNG or WebP. You choose how it’s framed.</span>
+          <span className="sub">A JPEG, PNG or WebP.</span>
           <div className="photo-actions">
           <button type="button" className="btn soft small" disabled={!!busy} onClick={() => input.current?.click()}>
             {photoUrl ? 'Change' : 'Add photo'}

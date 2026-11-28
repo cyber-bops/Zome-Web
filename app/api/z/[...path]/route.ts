@@ -71,7 +71,7 @@ async function forward(request: Request, { params }: { params: Promise<{ path: s
       if (e.status === 401 && !path.startsWith('auth/')) jar.delete(SESSION_COOKIE)
       return NextResponse.json({ type: e.type, message: e.message, until: e.until }, { status: e.status })
     }
-    return NextResponse.json({ type: 'Unavailable', message: "We can't reach Zome right now. Please try again in a moment." }, { status: 502 })
+    return NextResponse.json({ type: 'Unavailable', message: "We're having trouble on our side right now. Please try again in a moment." }, { status: 502 })
   }
 }
 

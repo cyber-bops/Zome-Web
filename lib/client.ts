@@ -26,11 +26,11 @@ export async function call<T>(path: string, method = 'GET', body?: unknown, extr
     // approval) may still have gone through; say so, so nobody does it twice.
     const timedOut = e instanceof DOMException && e.name === 'TimeoutError'
     if (method !== 'GET') {
-      throw new Refused(0, timedOut ? 'Timeout' : 'Offline', 'We didn’t hear back from Zome. It may still have gone through, so refresh to check before trying again.')
+      throw new Refused(0, timedOut ? 'Timeout' : 'Offline', 'We didn’t get a reply in time. It may still have gone through, so refresh to check before trying again.')
     }
     throw timedOut
       ? new Refused(0, 'Timeout', 'That took too long. Check your connection and try again.')
-      : new Refused(0, 'Offline', 'We couldn’t reach Zome. Check your connection and try again.')
+      : new Refused(0, 'Offline', 'You seem to be offline. Check your internet connection and try again.')
   }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Refused(res.status, data.type ?? 'Error', data.message ?? 'Sorry, something went wrong on our side. Please try again.', data.until)

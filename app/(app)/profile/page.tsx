@@ -19,8 +19,11 @@ export default async function ProfilePage() {
         <h1 className="page-h">{name || 'Your account'}</h1>
         <p className="page-s mono">{who?.email}</p>
         <section className="sheet-paper">
-          <div className="who"><ProfilePhoto initials={initials} photoUrl={who?.photo_url} /><div className="grow"><b>{name || 'Your account'}</b><span>{who?.email}</span></div></div>
-          <div className="row"><span className="mut">Signing in</span></div>
+          <h2>Profile photo</h2>
+          <ProfilePhoto initials={initials} photoUrl={who?.photo_url} />
+        </section>
+        <section className="sheet-paper">
+          <h2>Signing in</h2>
           <AccountActions />
         </section>
         <Security pin={pin} />

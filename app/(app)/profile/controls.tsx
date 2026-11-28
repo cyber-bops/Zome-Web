@@ -27,10 +27,14 @@ export function AccountActions() {
 
   return (
     <>
-      <div className="row"><span>Sign out of this browser</span>
-        <button type="button" className="btn soft" disabled={!!busy} onClick={() => out(false)}>{busy === 'one' ? 'Signing out…' : 'Sign out'}</button></div>
-      <div className="row"><span>Sign out everywhere</span>
-        <button type="button" className="btn danger" disabled={!!busy} onClick={() => out(true)}>{busy === 'all' ? 'Signing out…' : 'Sign out everywhere'}</button></div>
+      <div className="row">
+        <div className="grow"><b>This browser</b><span className="sub">Sign out here. You stay signed in on your phone.</span></div>
+        <button type="button" className="btn soft small" disabled={!!busy} onClick={() => out(false)}>{busy === 'one' ? 'Signing out…' : 'Sign out'}</button>
+      </div>
+      <div className="row">
+        <div className="grow"><b>Every device</b><span className="sub">Sign out of Zome on all your phones and browsers.</span></div>
+        <button type="button" className="btn danger small" disabled={!!busy} onClick={() => out(true)}>{busy === 'all' ? 'Signing out…' : 'Sign out all'}</button>
+      </div>
       {problem && <p className="problem gap" role="alert">{problem}</p>}
     </>
   )

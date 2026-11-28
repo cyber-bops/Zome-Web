@@ -892,3 +892,21 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .photo-btn { overflow: visible; }
 .photo-btn img { border-radius: 50%; }
 .photo-cam { color: #4E3533; } .photo-cam svg { stroke: #4E3533; }
+
+/* Profile: the photo row and the crop step */
+.photo-row { display: flex; align-items: flex-start; gap: 16px; padding: 10px 0 18px; }
+.photo-row .photo-btn { width: 64px; height: 64px; font-size: 17px; flex: none; }
+.photo-row .grow { display: grid; gap: 2px; min-width: 0; flex: 1; padding-top: 4px; }
+.photo-row b, .row > .grow b { font-weight: 500; }
+.photo-row .sub, .row > .grow .sub { font-size: 13px; color: var(--ink-3); }
+.photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.btn.small { height: 38px; padding: 0 16px; font-size: 13.5px; }
+.crop { display: grid; gap: 16px; justify-items: center; }
+.crop-stage { position: relative; width: min(300px, 100%); aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: #1b1716; touch-action: none; cursor: grab; user-select: none; }
+.crop-stage:active { cursor: grabbing; }
+.crop-stage:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.crop-stage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(20,16,15,.62); outline: 2px solid rgba(255,255,255,.85); outline-offset: -2px; pointer-events: none; }
+.crop-zoom { display: flex; align-items: center; gap: 10px; width: min(300px, 100%); }
+.crop-zoom svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-linecap: round; }
+.crop-zoom input { flex: 1; accent-color: var(--ink); }

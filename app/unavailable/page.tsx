@@ -17,7 +17,7 @@ export default async function Unavailable({ searchParams }: { searchParams: Prom
       actions={<><Link href={to} className="btn">Try again</Link><Link href="/" className="btn outline">Go to Home</Link></>}>
       {timeout
         ? 'We waited 15 seconds for Zome and stopped. Nothing in your Care Purse was changed. Try again in a moment.'
-        : 'We couldn’t reach Zome. Check your internet connection, then try again. Nothing in your Care Purse was changed.'}
+        : 'We’re having trouble connecting right now. Check your internet connection, then try again. Nothing in your Care Purse was changed.'}
     </StatusPage>
   )
 }

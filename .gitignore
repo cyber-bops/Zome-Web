@@ -6,3 +6,6 @@ next-env.d.ts
 .env*.local
 .DS_Store
 .env
+
+# MediaPipe WebAssembly, copied from node_modules at dev and build
+/public/mediapipe/wasm/

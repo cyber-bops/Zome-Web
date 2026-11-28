@@ -931,3 +931,13 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .quiet-link { background: none; border: 0; padding: 10px 0 2px; font: inherit; font-size: 14px; color: var(--ink-3); cursor: pointer; text-align: center; }
 .quiet-link u { color: var(--ink-2); text-decoration-color: var(--rule); text-underline-offset: 3px; }
 .quiet-link:hover u { color: var(--ink); }
+
+/* The active selfie: one prompt at a time, and the steps as dots */
+.live-selfie { display: grid; justify-items: center; }
+.live-selfie .btn.span { width: 100%; margin-top: 18px; }
+.selfie-prompt { margin: 22px 0 0; font-size: 17px; font-weight: 600; color: var(--ink); text-align: center; min-height: 24px; }
+.selfie-steps { display: flex; gap: 8px; margin: 14px 0 4px; padding: 0; list-style: none; }
+.selfie-steps li { width: 8px; height: 8px; border-radius: 50%; background: var(--rule); transition: background .2s, transform .2s; }
+.selfie-steps li.on { background: var(--ink); transform: scale(1.25); }
+.selfie-steps li.done { background: var(--pink, #FF95E8); }
+.selfie-cam video.hidden-video { visibility: hidden; }

@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "description": "Zome on the web: sign-in and Care Purse first (ADR-0053).",
   "scripts": {
+    "predev": "node scripts/mediapipe.mjs",
+    "prebuild": "node scripts/mediapipe.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -14,6 +16,7 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
     "eslint-config-next": "16.4.4",
     "next": "16.4.6",
     "react": "19.3.0",

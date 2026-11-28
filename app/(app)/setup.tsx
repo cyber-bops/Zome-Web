@@ -6,6 +6,7 @@ import { call, Refused } from '@/lib/client'
 import { BvnSheet } from './bvn'
 import { LinkSheet } from './link'
 import { Sheet } from './sheet'
+import { LiveSelfie, type Answer, type Challenge } from './live-selfie'
 
 // The set-up steps the web can do, in the app's words (IdentityScenes,
 // ProfileChecklistView), through the app's own routes: /v1/me/nin,
@@ -89,83 +90,15 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
 }
 
 /** The photo at 720 pixels on its longer side, as JPEG, as the app sends it. */
-// SelfieSheet takes a live photo with the device's camera, in the page, on
-// phones and computers alike. There is no choosing a photo: without a camera
-// the sheet says how to allow one (owner, 28 November 2026).
+// SelfieSheet is the active liveness check (LiveSelfie): a straight face,
+// then the server's two prompts, then the match to the BVN or NIN photo.
 function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
   const router = useRouter()
-  const video = useRef<HTMLVideoElement>(null)
-  const stream = useRef<MediaStream | null>(null)
-  const [state, setState] = useState<'starting' | 'live' | 'shot' | 'no-camera'>('starting')
-  const [photo, setPhoto] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
-
-  const stop = useCallback(() => { stream.current?.getTracks().forEach(t => t.stop()); stream.current = null }, [])
-
-  const start = useCallback(async () => {
-    setProblem(null); setPhoto(null); setState('starting')
-    if (!navigator.mediaDevices?.getUserMedia) { setState('no-camera'); return }
-    try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false })
-      setState('live')
-    } catch (e) {
-      setState('no-camera')
-      if ((e as DOMException)?.name === 'NotAllowedError') setProblem('denied')
-    }
-  }, [])
-
-  useEffect(() => { void start(); return stop }, [start, stop])
-  useEffect(() => {
-    if (state === 'live' && video.current && stream.current) { video.current.srcObject = stream.current; void video.current.play().catch(() => {}) }
-  }, [state])
-
-  // A portrait 3:4 crop from the middle of the frame, at most 720 pixels tall.
-  const snap = () => {
-    const v = video.current
-    if (!v || !v.videoWidth) return
-    const w = v.videoWidth, h = v.videoHeight
-    const cw = Math.min(w, Math.round(h * 3 / 4)), ch = Math.round(cw * 4 / 3)
-    const scale = Math.min(1, 720 / ch)
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(cw * scale); canvas.height = Math.round(ch * scale)
-    canvas.getContext('2d')!.drawImage(v, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, canvas.width, canvas.height)
-    setPhoto(canvas.toDataURL('image/jpeg', 0.85))
-    stop(); setState('shot')
-  }
-
-
-  const send = async () => {
-    if (!photo) return
-    setBusy(true); setProblem(null)
-    try { await call('me/selfie', 'POST', { image: photo.split(',')[1] }); router.refresh(); close(); onDone('Selfie matched') }
-    catch (e) { setProblem(words(e)) } finally { setBusy(false) }
-  }
-  const close = () => { stop(); onClose() }
-
-  const foot = state === 'shot'
-    ? <><button type="button" className="btn soft" disabled={busy} onClick={() => void start()}>Retake</button><button type="button" className="btn" disabled={busy} onClick={send}>{busy ? 'Checking…' : 'Use this photo'}</button></>
-    : state === 'live'
-      ? <button type="button" className="btn span" onClick={snap}>Take photo</button>
-      : state === 'no-camera'
-        ? <button type="button" className="btn span" onClick={() => void start()}>Try again</button>
-        : <button type="button" className="btn span" disabled>Take photo</button>
-
+  const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', {}), [])
+  const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a) }, [])
   return (
-    <Sheet eyebrow="Set up" title="Take a selfie" lede="We’ll match it to the photo on your BVN or NIN." onClose={close} foot={foot}>
-      <div className={`selfie-cam ${state}`}>
-        {state === 'live' && <video ref={video} playsInline muted autoPlay aria-label="Your camera" />}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {state === 'shot' && photo && <img src={photo} alt="Your selfie" />}
-        {state === 'starting' && <span className="selfie-wait">Opening camera…</span>}
-        {state === 'no-camera' && <span className="selfie-wait">No camera</span>}
-      </div>
-      {state === 'no-camera'
-        ? <p className="selfie-note">{problem === 'denied'
-            ? 'Camera access is off for Zome. Turn it on in your browser’s settings for this site, then try again.'
-            : 'We couldn’t open a camera here. Use a phone or a computer with a camera, then try again.'}</p>
-        : <ul className="selfie-tips" aria-label="Tips"><li>Good light</li><li>Face the camera</li><li>No glasses or cap</li></ul>}
-      {problem && problem !== 'denied' && <p className="err" role="alert">{problem}</p>}
+    <Sheet eyebrow="Set up" title="Take a selfie" onClose={onClose}>
+      <LiveSelfie start={start} submit={submit} onDone={() => { router.refresh(); onClose(); onDone('Selfie matched') }} />
     </Sheet>
   )
 }

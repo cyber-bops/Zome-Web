@@ -89,23 +89,13 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
 }
 
 /** The photo at 720 pixels on its longer side, as JPEG, as the app sends it. */
-async function jpeg720(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 720 / Math.max(bitmap.width, bitmap.height, 1))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale)
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/jpeg', 0.8)
-}
-
 // SelfieSheet takes a live photo with the device's camera, in the page, on
-// phones and computers alike. Only when there is no camera, or the person
-// says no to it, can they choose a photo instead, and the sheet says why.
+// phones and computers alike. There is no choosing a photo: without a camera
+// the sheet says how to allow one (owner, 28 November 2026).
 function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
   const router = useRouter()
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
-  const input = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<'starting' | 'live' | 'shot' | 'no-camera'>('starting')
   const [photo, setPhoto] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -144,11 +134,6 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
     stop(); setState('shot')
   }
 
-  const pick = async (f?: File) => {
-    if (!f) return
-    setProblem(null)
-    try { setPhoto(await jpeg720(f)); setState('shot') } catch { setProblem('That photo couldn’t be opened. Try another.') }
-  }
 
   const send = async () => {
     if (!photo) return
@@ -163,12 +148,11 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
     : state === 'live'
       ? <button type="button" className="btn span" onClick={snap}>Take photo</button>
       : state === 'no-camera'
-        ? <button type="button" className="btn span" onClick={() => input.current?.click()}>Choose a photo</button>
+        ? <button type="button" className="btn span" onClick={() => void start()}>Try again</button>
         : <button type="button" className="btn span" disabled>Take photo</button>
 
   return (
     <Sheet eyebrow="Set up" title="Take a selfie" lede="We’ll match it to the photo on your BVN or NIN." onClose={close} foot={foot}>
-      <input ref={input} className="sr" type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { void pick(e.target.files?.[0]); e.target.value = '' }} />
       <div className={`selfie-cam ${state}`}>
         {state === 'live' && <video ref={video} playsInline muted autoPlay aria-label="Your camera" />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -177,7 +161,9 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
         {state === 'no-camera' && <span className="selfie-wait">No camera</span>}
       </div>
       {state === 'no-camera'
-        ? <p className="selfie-note">{problem === 'denied' ? 'Camera access is off for Zome.' : 'We couldn’t open a camera here.'} Allow camera access, then <button type="button" className="text-link" onClick={() => void start()}>try again</button>, or choose a clear, recent photo of your face.</p>
+        ? <p className="selfie-note">{problem === 'denied'
+            ? 'Camera access is off for Zome. Turn it on in your browser’s settings for this site, then try again.'
+            : 'We couldn’t open a camera here. Use a phone or a computer with a camera, then try again.'}</p>
         : <ul className="selfie-tips" aria-label="Tips"><li>Good light</li><li>Face the camera</li><li>No glasses or cap</li></ul>}
       {problem && problem !== 'denied' && <p className="err" role="alert">{problem}</p>}
     </Sheet>

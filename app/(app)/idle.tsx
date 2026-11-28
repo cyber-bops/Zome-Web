@@ -61,7 +61,7 @@ export function IdleGuard() {
   if (left === null) return null
   return (
     <Sheet eyebrow="Still there?" title={`Signing you out in ${left}s`}
-      lede="To keep your money safe, we sign you out after 15 minutes away."
+      lede="We noticed you’ve been inactive for a while, so we’ll sign you out soon."
       onClose={here}
       foot={<>
         <button type="button" className="btn soft" onClick={() => { call('auth/sign-out', 'POST', {}).catch(() => {}).finally(() => location.assign('/sign-in')) }}>Sign out</button>

@@ -239,7 +239,7 @@ export function AuthFlow({ mode, googleClientId }: { mode: Mode; googleClientId?
               {secret('password', 'Password', password, setPassword, 'current-password')}
               <p className="forgot"><button type="button" className="link-btn" disabled={busy} onClick={forgot}>Forgot password?</button></p>
               {problem ? <p className="problem" role="alert">{problem}</p>
-                : away && <p className="away-note" role="status">We signed you out after 15 minutes away, to keep your money safe. Log in to carry on.</p>}
+                : away && <p className="away-note" role="status">We signed you out because we noticed you’d been inactive for a while. Log in to carry on.</p>}
               <button className="btn lg wide" type="submit" disabled={busy || !looksLikeEmail(email) || !password}>
                 {busy ? 'Signing in…' : 'Log in'}
               </button>

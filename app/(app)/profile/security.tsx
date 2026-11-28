@@ -65,8 +65,8 @@ function PasswordSheet({ onClose, onDone }: { onClose: () => void; onDone: (t: s
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const save = async () => {
-    if (next.length < 8) { setProblem('Use at least 8 characters.'); return }
-    if (next !== again) { setProblem('The two new passwords are different.'); return }
+    if (next.length < 8) { setProblem('Use at least 8 characters for your password.'); return }
+    if (next !== again) { setProblem('The two new passwords don’t match.'); return }
     setBusy(true); setProblem(null)
     try {
       await call('auth/password', 'POST', { password: next, current_password: current })

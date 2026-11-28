@@ -75,7 +75,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     return unavailable(res.status === 504 ? 'timeout' : 'down')
   }
   if (!res.ok) {
-    throw new APIError(res.status, data.type ?? 'Error', data.message ?? 'Something went wrong. Try again.', data.until)
+    throw new APIError(res.status, data.type ?? 'Error', data.message ?? 'Something went wrong on our side. Please try again.', data.until)
   }
   return data as T
 }

@@ -30,7 +30,7 @@ export async function call<T>(path: string, method = 'GET', body?: unknown, extr
     }
     throw timedOut
       ? new Refused(0, 'Timeout', 'That took too long. Check your connection and try again.')
-      : new Refused(0, 'Offline', 'Couldn’t reach Zome. Check your connection and try again.')
+      : new Refused(0, 'Offline', 'We couldn’t reach Zome. Check your connection and try again.')
   }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Refused(res.status, data.type ?? 'Error', data.message ?? 'Sorry, something went wrong on our side. Please try again.', data.until)

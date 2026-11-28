@@ -18,7 +18,21 @@ import { HangingTicket } from './ticket'
 
 const MAX_NAIRA = 5_000_000
 const QUICK = [2000, 5000, 10000, 20000]
-const lagosTime = (iso: string) => new Intl.DateTimeFormat('en-NG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }).format(new Date(iso))
+
+// Countdown shows how long the transfer account stays open, ticking each
+// second ("Expires in 29:41"), instead of a clock time that read like one.
+function Countdown({ until }: { until: string }) {
+  const end = new Date(until).getTime()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const left = Math.max(0, Math.floor((end - now) / 1000))
+  if (left === 0) return <span className="expired">Expired. Close this and start again.</span>
+  const m = Math.floor(left / 60), s = left % 60
+  return <span>Expires in <b className="num" aria-live="off">{m}:{String(s).padStart(2, '0')}</b></span>
+}
 const words = (e: unknown) => e instanceof Refused ? e.message : 'That didn’t work this time. Please try again.'
 type Way = 'debit' | 'transfer'
 type Debit = { id: string; state: string; amount_kobo: number; fee_kobo: number; total_kobo: number }
@@ -107,7 +121,7 @@ export function FundSheet({ onClose, onVerify, onLink, linked, onDone }: {
             <div><dt>Name</dt><dd>{topUp.account_name}</dd></div>
             {topUp.fee_kobo > 0 && <div><dt>Includes fee</dt><dd>{naira(topUp.fee_kobo)}</dd></div>}
           </dl>
-          <p className="clock"><span>Send it in one transfer</span><span>Valid until {lagosTime(topUp.expires_at)}</span></p>
+          <p className="clock"><span>Send it in one transfer</span><Countdown until={topUp.expires_at} /></p>
         </>
       )}
     </Sheet>

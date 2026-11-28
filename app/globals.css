@@ -887,8 +887,8 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .photo-links { display: flex; gap: 12px; font-size: 12.5px; }
 .photo-links button { background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); }
 .photo-links .mut { color: var(--ink-3); }
-.pin.has-logo, .bank-logo.has-logo { background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); overflow: hidden; padding: 3px; }
-.pin.has-logo img, .bank-logo.has-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pin.has-logo, .bank-logo.has-logo { background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); overflow: hidden; padding: 0; }
+.pin.has-logo img, .bank-logo.has-logo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 .photo-btn { overflow: visible; }
 .photo-btn img { border-radius: 50%; }
 .photo-cam { color: #4E3533; } .photo-cam svg { stroke: #4E3533; }
@@ -925,3 +925,9 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .selfie-note .text-link { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .clock .num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
 .clock .expired { color: var(--red); }
+
+/* Pay: businesses as circles, and the bank-account way as a quiet link */
+.pick .pin { border-radius: 50%; overflow: hidden; }
+.quiet-link { background: none; border: 0; padding: 10px 0 2px; font: inherit; font-size: 14px; color: var(--ink-3); cursor: pointer; text-align: center; }
+.quiet-link u { color: var(--ink-2); text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.quiet-link:hover u { color: var(--ink); }

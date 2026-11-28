@@ -141,7 +141,7 @@ export function PaySheet({ balance, onClose, onPaid, fund }: { balance: number; 
   )
   return (
     <Sheet eyebrow={fund ? 'Pay from the fund' : 'Pay a bill'} title="Who are you paying?" onClose={onClose}
-      foot={fund ? undefined : <button type="button" className="btn soft span" onClick={() => setStep('bank')}>Not on Zome? Pay their bank account</button>}>
+      foot={fund ? undefined : <button type="button" className="quiet-link span" onClick={() => setStep('bank')}>Not on Zome? <u>Pay their bank account</u></button>}>
       <label className="search"><span className="lbl">Find</span>
         <input id="pay-find" value={q} onChange={e => { setProblem(null); setQ(e.target.value) }} placeholder="Clinic, pharmacy or lab" autoFocus autoComplete="off" /></label>
       <div className="pick">

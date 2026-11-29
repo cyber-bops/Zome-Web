@@ -43,7 +43,7 @@ const allowed: Array<[string, RegExp]> = [
   ['GET', /^vault\/pin$/],
   ['POST', /^vault\/pin$/],
   // Changing or resetting the PIN from You (the reset code comes by email).
-  ['POST', /^vault\/pin\/(change|reset|reset\/start)$/],
+  ['POST', /^vault\/pin\/(change|check|reset|reset\/start|reset\/check)$/],
   ['GET', /^vault\/merchants$/],
   ['POST', new RegExp(`^vault/merchants/${id}/pay$`)],
   ['GET', /^vault\/bills$/],

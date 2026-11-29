@@ -1,5 +1,7 @@
 'use client'
 
+import { askForFace } from './face-prompt'
+
 // The browser's calls to this app's /api/z door. Never to the Zome API
 // directly, and never with a token: the session rides in the HttpOnly cookie.
 export class Refused extends Error {
@@ -9,6 +11,22 @@ export class Refused extends Error {
 }
 
 export async function call<T>(path: string, method = 'GET', body?: unknown, extra?: Record<string, string>): Promise<T> {
+  try {
+    return await once<T>(path, method, body, extra)
+  } catch (e) {
+    // A risky action needs the person's live face first (ADR-0066): the
+    // selfie, then the same request once more.
+    if (e instanceof Refused && e.type === 'FaceCheckNeeded') {
+      await askForFace(e.message).catch(() => {
+        throw new Refused(428, 'FaceCancelled', 'Take the selfie to carry on. Nothing was done.')
+      })
+      return once<T>(path, method, body, extra)
+    }
+    throw e
+  }
+}
+
+async function once<T>(path: string, method: string, body?: unknown, extra?: Record<string, string>): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api/z/${path}`, {

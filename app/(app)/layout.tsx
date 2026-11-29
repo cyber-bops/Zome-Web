@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { me } from '@/server/api'
 import { ZomeMark, ZomeWordmark } from '../mark'
+import { FacePrompt } from './face-prompt'
 import { IdleGuard } from './idle'
 import { Tabs, TopLinks } from './nav'
 
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="app">{children}</main>
       <Tabs />
       <IdleGuard />
+      <FacePrompt />
     </>
   )
 }

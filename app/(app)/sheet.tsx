@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CrossIcon } from '../icons'
 
@@ -21,6 +21,7 @@ export function Sheet({ title, eyebrow, lede, onClose, foot, children, centred }
   centred?: boolean
 }) {
   const [host, setHost] = useState<HTMLElement | null | undefined>(undefined)
+  const own = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const wide = window.matchMedia?.('(min-width: 1000px)').matches
     const from = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -31,14 +32,23 @@ export function Sheet({ title, eyebrow, lede, onClose, foot, children, centred }
   }, [centred])
   useEffect(() => {
     if (host === undefined) return
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    // Escape closes the top sheet only: a face check over a payment closes
+    // alone.
+    const key = (e: KeyboardEvent) => {
+      const all = document.querySelectorAll('.modal-backdrop')
+      if (e.key === 'Escape' && all[all.length - 1] === own.current) onClose()
+    }
     document.addEventListener('keydown', key)
     if (!host) document.body.classList.add('locked')
-    return () => { document.removeEventListener('keydown', key); document.body.classList.remove('locked') }
+    return () => {
+      document.removeEventListener('keydown', key)
+      // The page stays still while another sheet over it is still open.
+      setTimeout(() => { if (!document.querySelector('.modal-backdrop:not(.in-place)')) document.body.classList.remove('locked') }, 0)
+    }
   }, [onClose, host])
   if (host === undefined) return null
   return createPortal(
-    <div className={`modal-backdrop${host ? ' in-place' : ''}`} role="presentation" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div ref={own} className={`modal-backdrop${host ? ' in-place' : ''}`} role="presentation" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           {eyebrow && <span className="lbl">{eyebrow}</span>}

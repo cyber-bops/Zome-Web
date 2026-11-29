@@ -75,7 +75,7 @@ export function LinkSheet({ onClose, onDone }: { onClose: () => void; onDone: (t
   if (made) return <Authorise m={made} onClose={() => { onClose(); onDone('Your bank is still approving it') }} />
   return (
     <Sheet eyebrow="Fund in one tap" title="Link your bank account" lede="Fund your purse in one tap, and save automatically when you want to. You can unlink any time." onClose={onClose}
-      foot={<><button type="button" className="btn soft" onClick={onClose}>Cancel</button><button type="button" className="btn" disabled={busy || !name} onClick={link}>{busy ? 'Linking…' : name ? 'Confirm it’s your account' : 'Continue'}</button></>}>
+      foot={<><button type="button" className="btn soft" onClick={onClose}>Cancel</button><button type="button" className="btn" disabled={busy || !name} onClick={link}>{busy ? 'Linking…' : name ? 'It’s mine' : 'Continue'}</button></>}>
       {!bank ? (
         <>
           <label className="search"><span className="lbl">Bank</span><input id="ln-bank" value={find} onChange={e => setFind(e.target.value)} placeholder="Find your bank" autoFocus autoComplete="off" /></label>

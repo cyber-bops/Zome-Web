@@ -228,7 +228,7 @@ h1, h2, h3, p { margin: 0; }
 .modal-body { padding: 18px 20px; }
 .modal-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 20px 20px; }
 .modal-foot .span { grid-column: 1 / -1; }
-.modal-foot .btn { height: 48px; }
+.modal-foot .btn { height: 48px; white-space: nowrap; min-width: 0; padding-inline: 14px; }
 .amt { display: flex; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
 .amt span { font-size: 28px; color: var(--ink-3); }
 .amt input { border: 0; outline: 0; background: none; flex: 1; min-width: 0; font-size: 44px; font-weight: 400; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }

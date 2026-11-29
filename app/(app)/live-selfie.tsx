@@ -53,7 +53,7 @@ export function LiveSelfie({ start, submit, onDone }: {
     setStep('loading'); setProblem(null); setIndex(0); setShots(0); setHint('Opening your camera…')
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocamera')
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false })
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
       stream.current = s
       const track = s.getVideoTracks()[0]
       if (!track || virtualCamera.test(track.label)) throw new Error('virtual')
@@ -292,14 +292,14 @@ function brightness(v: HTMLVideoElement): number {
   return sum / (d.length / 4)
 }
 
-// snap is a portrait 3:4 JPEG from the middle of the frame, at most 720
+// snap is a portrait 3:4 JPEG from the middle of the frame, at most 1080
 // pixels tall, not mirrored, as base64 without its data: prefix.
 function snap(v: HTMLVideoElement): string {
   const w = v.videoWidth, h = v.videoHeight
   const cw = Math.min(w, Math.round(h * 3 / 4)), ch = Math.round(cw * 4 / 3)
-  const scale = Math.min(1, 720 / ch)
+  const scale = Math.min(1, 1080 / ch)
   const c = document.createElement('canvas')
   c.width = Math.round(cw * scale); c.height = Math.round(ch * scale)
   c.getContext('2d')!.drawImage(v, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, c.width, c.height)
-  return c.toDataURL('image/jpeg', 0.88).split(',')[1]
+  return c.toDataURL('image/jpeg', 0.92).split(',')[1]
 }

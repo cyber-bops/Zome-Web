@@ -32,7 +32,7 @@ const allowed: Array<[string, RegExp]> = [
   ['POST', /^me\/bvn$/],
   ['POST', /^me\/bvn\/confirm$/],
   ['POST', /^me\/nin$/],
-  ['POST', /^me\/selfie$/],
+  ['POST', /^me\/selfie(\/challenge)?$/],
   ['POST', /^me\/phone\/(code|confirm)$/],
   ['GET', /^me\/next-of-kin$/],
   ['PUT', /^me\/next-of-kin$/],

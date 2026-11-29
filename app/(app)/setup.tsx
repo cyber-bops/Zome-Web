@@ -122,8 +122,9 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
 // then the server's two prompts, then the match to the BVN or NIN photo.
 function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
   const router = useRouter()
-  const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', {}), [])
-  const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a) }, [])
+  // Refusals in plain words: never a bare "not found" from the door.
+  const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', {}).catch(e => { throw new Error(words(e)) }), [])
+  const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a).catch(e => { throw new Error(words(e)) }) }, [])
   return (
     <Sheet eyebrow="Set up" title="Take a selfie" onClose={onClose}>
       <LiveSelfie start={start} submit={submit} onDone={() => { router.refresh(); onClose(); onDone('Selfie matched') }} />

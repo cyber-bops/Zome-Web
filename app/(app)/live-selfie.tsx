@@ -130,12 +130,15 @@ export function LiveSelfie({ start, submit, onDone }: {
         const fit = faces === 1 ? placement(r.faceLandmarks[0]) : null
         const light = brightness(v)
 
-        if (faces === 0) setHint('Put your face in the circle')
+        // Light first: in the dark the tracker finds no face at all, and
+        // "put your face in the circle" would be the wrong advice.
+        if (light < 45) setHint('It’s too dark. Find more light')
+        else if (faces === 0) setHint('Put your face in the circle')
         else if (faces > 1) setHint('Only you in the picture, please')
         else if (fit === 'far') setHint('Come a little closer')
         else if (fit === 'near') setHint('Move back a little')
         else if (fit === 'off') setHint('Centre your face in the circle')
-        else if (light < 60) setHint('Find more light')
+        else if (light < 60) setHint('A little more light, please')
         else if (phase === 'align' || phase === 'straight') {
           const neutral = smile < 0.25 && jaw < 0.12 && blink < 0.35
           if (!neutral) { setHint('Keep a straight face'); steadySince = 0 }

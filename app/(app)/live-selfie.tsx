@@ -283,10 +283,9 @@ export function LiveSelfie({ start, submit, onDone }: {
   const offset = step === 'passed' ? 0 : live ? 100 - (shots / total) * 100 : step === 'failed' ? 100 : 74
   if (!agreed) return (
     <div className="live-selfie selfie-consent">
-      <p className="selfie-consent-lead">Before your camera opens</p>
-      <p className="selfie-consent-text">We’ll match your face to your NIN or BVN photo to confirm it’s you. We keep one photo, encrypted, as the law requires. The rest are deleted right away.</p>
-      <p className="small"><a className="link" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
-      <button type="button" className="btn" onClick={() => setAgreed(true)}>I agree, start</button>
+      <p className="selfie-consent-lead">Quick selfie check</p>
+      <p className="selfie-consent-text">We’ll take a quick selfie to confirm it’s really you and verify your identity. See our <a className="link" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> for details.</p>
+      <button type="button" className="btn" onClick={() => setAgreed(true)}>Agree &amp; Open Camera</button>
     </div>
   )
   return (

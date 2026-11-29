@@ -122,9 +122,11 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
 // then the server's two prompts, then the match to the BVN or NIN photo.
 function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
   const router = useRouter()
-  // Refusals in plain words: never a bare "not found" from the door.
-  const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', {}).catch(e => { throw new Error(words(e)) }), [])
-  const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a).catch(e => { throw new Error(words(e)) }) }, [])
+  // Refusals in plain words: never a bare "not found" from the door. The
+  // API's own refusals pass through whole, so the selfie can tell them apart.
+  const plain = (e: unknown) => e instanceof Refused && e.status !== 404 ? e : new Error(words(e))
+  const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', {}).catch(e => { throw plain(e) }), [])
+  const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a).catch(e => { throw plain(e) }) }, [])
   return (
     <Sheet eyebrow="Set up" title="Take a selfie" onClose={onClose} centred>
       <LiveSelfie start={start} submit={submit} onDone={() => { router.refresh(); onClose(); onDone('Selfie matched') }} />

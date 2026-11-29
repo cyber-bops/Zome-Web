@@ -36,8 +36,10 @@ export function LiveSelfie({ start, submit, onDone }: {
   const [index, setIndex] = useState(0)
   const [actions, setActions] = useState<string[]>([])
   const [problem, setProblem] = useState<string | null>(null)
-  // Whether the camera failed (no tips about light) or the check did.
+  // Whether the camera failed (no tips about light) or the check did, and
+  // whether the day's tries are used up (nothing to try again).
   const [cameraTrouble, setCameraTrouble] = useState(false)
+  const [usedUp, setUsedUp] = useState(false)
   const [shots, setShots] = useState(0) // photos taken: fills the ring, flashes the circle
 
   const stop = useCallback(() => {
@@ -77,6 +79,9 @@ export function LiveSelfie({ start, submit, onDone }: {
       track_(mine, challenge, track.label || 'camera')
     } catch (e) {
       const err = e as Error
+      if ((e as { type?: string })?.type === 'TooMany') {
+        setStep('failed'); setCameraTrouble(true); setUsedUp(true); setProblem(err.message); stop(); return
+      }
       const name = err?.name === 'NotAllowedError' || err?.name === 'SecurityError' ? 'denied'
         : err?.name === 'NotFoundError' || err?.name === 'OverconstrainedError' ? 'nocamera'
         : err?.name === 'NotReadableError' || err?.name === 'AbortError' ? 'busy'
@@ -182,7 +187,9 @@ export function LiveSelfie({ start, submit, onDone }: {
     } catch (e) {
       if (run.current > mine + 1) return
       setStep('failed')
-      setCameraTrouble(false)
+      const usedUpNow = (e as { type?: string })?.type === 'TooMany'
+      setCameraTrouble(usedUpNow)
+      setUsedUp(usedUpNow)
       setProblem((e as Error)?.message || 'That didn’t work this time. Please try again.')
     }
   }
@@ -224,7 +231,7 @@ export function LiveSelfie({ start, submit, onDone }: {
       {step === 'passed' && <p className="selfie-prompt done" role="status">That’s you. All set.</p>}
       {step === 'failed' && (
         <div className="selfie-again">
-          <h3>{cameraTrouble ? 'We need your camera' : 'Let’s try that once more'}</h3>
+          <h3>{usedUp ? 'That’s today’s tries' : cameraTrouble ? 'We need your camera' : 'Let’s try that once more'}</h3>
           {problem && <p className="selfie-note" role="alert">{problem}</p>}
           {!cameraTrouble && (
             <ul className="selfie-chips" aria-label="Tips">
@@ -233,7 +240,7 @@ export function LiveSelfie({ start, submit, onDone }: {
               <li><StillIcon />Hold still</li>
             </ul>
           )}
-          <button type="button" className="btn span retry" onClick={() => void begin()}><RetryIcon />Try again</button>
+          {!usedUp && <button type="button" className="btn span retry" onClick={() => void begin()}><RetryIcon />Try again</button>}
         </div>
       )}
     </div>

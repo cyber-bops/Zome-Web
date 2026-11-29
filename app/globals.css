@@ -1087,4 +1087,5 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .selfie-consent-lead { font-weight: 600; margin: 0; }
 .selfie-consent-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
 .selfie-consent .small { margin: 0; }
+.selfie-consent .small a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .selfie-consent .btn { justify-self: center; margin-top: 4px; }

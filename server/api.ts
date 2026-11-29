@@ -104,7 +104,7 @@ export async function pinState(): Promise<{ set: boolean; locked_until?: string 
   }
 }
 
-export type Movement = { kind: 'top_up' | 'reversal' | 'interest' | 'cashback' | 'payment' | 'team' | 'other' | string; amount_kobo: number; at: string; from?: string }
+export type Movement = { kind: 'top_up' | 'reversal' | 'interest' | 'cashback' | 'payment' | 'team' | 'other' | string; amount_kobo: number; at: string; from?: string; transaction_id?: string }
 export type TopUp = {
   id: string
   amount_kobo: number

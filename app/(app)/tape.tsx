@@ -61,6 +61,7 @@ export function Tape({ movements, balance, name, title = 'ZOME CARE PURSE', filt
 
 export function Receipt({ m, onClose }: { m: Movement; onClose: () => void }) {
   const st = movementStamp(m)
+  const [copied, setCopied] = useState(false)
   return (
     <Sheet eyebrow={day(m.at)} title={movementTitle(m)} onClose={onClose} foot={<button type="button" className="btn span" onClick={onClose}>Done</button>}>
       <div className="big-amt"><span className="lbl">{m.amount_kobo > 0 ? 'Into your purse' : 'From your purse'}</span><b className={m.amount_kobo > 0 ? 'in' : ''}>{signed(m.amount_kobo)}</b></div>
@@ -68,7 +69,13 @@ export function Receipt({ m, onClose }: { m: Movement; onClose: () => void }) {
         <div><dt>What</dt><dd>{movementWhat(m)}</dd></div>
         <div><dt>When</dt><dd>{new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone }).format(new Date(m.at))}</dd></div>
         {st && <div><dt>Status</dt><dd>{st.word === 'PAID' ? 'Paid' : 'Benefit'}</dd></div>}
+        {m.transaction_id && <div><dt>Transaction ID</dt><dd className="txn">
+          <span className="mono">{m.transaction_id}</span>
+          <button type="button" className="copy" aria-label="Copy the transaction ID"
+            onClick={() => navigator.clipboard?.writeText(m.transaction_id ?? '').then(() => setCopied(true), () => {})}>{copied ? 'Copied' : 'Copy'}</button>
+        </dd></div>}
       </dl>
+      {m.transaction_id && <p className="small center">Quote this ID if you ever ask us, or the business, about this payment.</p>}
     </Sheet>
   )
 }

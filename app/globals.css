@@ -241,6 +241,7 @@ h1, h2, h3, p { margin: 0; }
 .kv div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1.5px dashed var(--rule); }
 .kv dt { color: var(--ink-3); } .kv dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
 .copy { font-family: var(--f-mono); font-size: 11px; padding: 3px 8px; border-radius: 6px; background: var(--key); box-shadow: 0 0 0 1px var(--rule) inset; margin-left: 8px; }
+.kv dd.txn { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; } .kv dd.txn .mono { letter-spacing: 0.04em; }
 .big-amt { text-align: center; padding: 6px 0 16px; }
 .big-amt b { display: block; font-size: 38px; font-weight: 400; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .big-amt b.in { color: var(--green); }

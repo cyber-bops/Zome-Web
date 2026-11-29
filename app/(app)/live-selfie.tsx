@@ -272,8 +272,11 @@ function placement(points: { x: number; y: number }[]): 'ok' | 'far' | 'near' | 
   let minX = 1, maxX = 0, minY = 1, maxY = 0
   for (const p of points) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y) }
   const w = maxX - minX, cx = (minX + maxX) / 2, cy = (minY + maxY) / 2
-  if (w < 0.22) return 'far'
-  if (w > 0.7) return 'near'
+  // About a third to a half of the frame: liveness reads a face better with
+  // some of the room around it (29 November 2026: the same face scored 77.7
+  // at 58% of the photo and 0 at 72%).
+  if (w < 0.25) return 'far'
+  if (w > 0.5) return 'near'
   if (Math.abs(cx - 0.5) > 0.14 || Math.abs(cy - 0.5) > 0.16) return 'off'
   return 'ok'
 }
@@ -292,14 +295,14 @@ function brightness(v: HTMLVideoElement): number {
   return sum / (d.length / 4)
 }
 
-// snap is a portrait 3:4 JPEG from the middle of the frame, at most 1080
-// pixels tall, not mirrored, as base64 without its data: prefix.
+// snap is the camera's whole frame, uncropped, at most 1280 pixels on its
+// longer side, not mirrored, as a JPEG in base64 without its data: prefix.
+// Uncropped: the room around the face is part of what tells a live face.
 function snap(v: HTMLVideoElement): string {
   const w = v.videoWidth, h = v.videoHeight
-  const cw = Math.min(w, Math.round(h * 3 / 4)), ch = Math.round(cw * 4 / 3)
-  const scale = Math.min(1, 1080 / ch)
+  const scale = Math.min(1, 1280 / Math.max(w, h))
   const c = document.createElement('canvas')
-  c.width = Math.round(cw * scale); c.height = Math.round(ch * scale)
-  c.getContext('2d')!.drawImage(v, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, c.width, c.height)
+  c.width = Math.round(w * scale); c.height = Math.round(h * scale)
+  c.getContext('2d')!.drawImage(v, 0, 0, w, h, 0, 0, c.width, c.height)
   return c.toDataURL('image/jpeg', 0.92).split(',')[1]
 }

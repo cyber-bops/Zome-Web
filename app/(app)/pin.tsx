@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { Sheet } from './sheet'
 
 // A four-digit payment PIN on a keypad (or the keyboard's digits). `onPin`
@@ -22,17 +22,22 @@ export function PinSheet({ eyebrow, title, lede, onPin, onClose, busyWord = 'Che
     setPin(p => (d === 'del' ? p.slice(0, -1) : p.length < 4 ? p + d : p))
   }, [busy])
 
+  // onPin is read through a ref, so a new onPin from the parent (the next
+  // step) never re-runs it with digits typed for the step before.
+  const onPinNow = useRef(onPin)
+  onPinNow.current = onPin
   useEffect(() => {
     if (pin.length !== 4) return
     let gone = false
     setBusy(true)
-    onPin(pin).then(err => {
+    onPinNow.current(pin).then(err => {
       if (gone) return
       setBusy(false)
-      if (err) { setProblem(err); setPin(''); setShake(true); setTimeout(() => setShake(false), 400) }
+      setPin('') // never kept: the next step starts empty, whichever way this went
+      if (err) { setProblem(err); setShake(true); setTimeout(() => setShake(false), 400) }
     })
     return () => { gone = true }
-  }, [pin, onPin])
+  }, [pin])
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

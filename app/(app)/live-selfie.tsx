@@ -31,7 +31,11 @@ function loadTracker(): Promise<FaceLandmarker> {
       baseOptions: { modelAssetPath: '/mediapipe/face_landmarker.task', delegate },
       outputFaceBlendshapes: true, runningMode: 'VIDEO', numFaces: 2,
     })
-    return make('GPU').catch(() => make('CPU'))
+    // Some browsers never answer when asked for the GPU: after 8 seconds the
+    // CPU is used instead.
+    const gpu = make('GPU')
+    const late = new Promise<never>((_, no) => setTimeout(() => no(new Error('gpu slow')), 8000))
+    return Promise.race([gpu, late]).catch(() => make('CPU'))
   })()
   trackerLoad.catch(() => { trackerLoad = null }) // a failed load is tried again next time
   return trackerLoad
@@ -94,7 +98,9 @@ export function LiveSelfie({ start, submit, onDone }: {
       v.play().catch(() => {})
       setSeeing(true)
       setHint('Getting ready…')
-      const [t, challenge] = await Promise.all([ready, start()])
+      const slow = setTimeout(() => { if (run.current === mine) setHint('Still getting ready… the first time takes a moment.') }, 6000)
+      const gaveUp = new Promise<never>((_, no) => setTimeout(() => no(new Error('We couldn’t get the selfie ready. Check your connection, then try again.')), 45000))
+      const [t, challenge] = await Promise.race([Promise.all([ready, start()]), gaveUp]).finally(() => clearTimeout(slow))
       tracker.current = t
       if (run.current !== mine) return
       setActions(challenge.actions)
@@ -141,7 +147,11 @@ export function LiveSelfie({ start, submit, onDone }: {
       const now = performance.now()
       if (v.readyState >= 2 && now !== lastTs) {
         lastTs = now
-        const r = tracker.current!.detectForVideo(v, now)
+        let r: ReturnType<FaceLandmarker['detectForVideo']>
+        try { r = tracker.current!.detectForVideo(v, now) } catch {
+          trackerLoad = null; tracker.current = null
+          setStep('failed'); setCameraTrouble(false); setProblem('The selfie stopped working. Please try again.'); stop(); return
+        }
         const faces = r.faceLandmarks.length
         const shapes: Record<string, number> = {}
         r.faceBlendshapes[0]?.categories.forEach(c => { shapes[c.categoryName] = c.score })
@@ -241,7 +251,8 @@ export function LiveSelfie({ start, submit, onDone }: {
   }
 
   useEffect(() => { void begin(); return stop }, [begin, stop])
-  useEffect(() => () => { tracker.current?.close(); tracker.current = null }, [])
+  // The tracker is shared by every selfie on the page (loadTracker): it is
+  // never closed here, or the next selfie would get a dead one.
 
   const live = step === 'align' || step === 'straight' || step === 'action'
   const total = 1 + Math.max(actions.length, 2)

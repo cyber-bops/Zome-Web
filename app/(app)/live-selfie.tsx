@@ -378,11 +378,13 @@ function snap(v: HTMLVideoElement, face?: { x: number; y: number }[]): string {
     sx = Math.min(Math.max(0, cx - side / 2), w - side)
     sy = Math.min(Math.max(0, cy - side / 2), h - side)
   }
-  const out = Math.min(1024, Math.round(side))
+  // 800 pixels at 0.85: plenty for a face match, and about half the upload
+  // of 1024 at 0.92 on a slow phone connection.
+  const out = Math.min(800, Math.round(side))
   const c = document.createElement('canvas')
   c.width = out; c.height = out
   c.getContext('2d')!.drawImage(v, sx, sy, side, side, 0, 0, out, out)
-  return c.toDataURL('image/jpeg', 0.92).split(',')[1]
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1]
 }
 
 // faceCrop is a small square of the face, its colour read over the middle

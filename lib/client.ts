@@ -36,7 +36,8 @@ async function once<T>(path: string, method: string, body?: unknown, extra?: Rec
       credentials: 'same-origin',
       cache: 'no-store',
       // Long enough for a weak mobile connection, not just for our servers.
-      signal: AbortSignal.timeout(45_000),
+      // A face check asks Dojah several things in turn: longer for it.
+      signal: AbortSignal.timeout(/(^|\/)(selfie|face)(\/|$)/.test(path) ? 100_000 : 45_000),
     })
   } catch (e) {
     // No answer at all: the connection, or a server taking too long. Giving

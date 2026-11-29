@@ -25,6 +25,10 @@ export async function callerAddress(): Promise<string> {
 
 // How long a page waits for the API before saying it is taking too long.
 const TIMEOUT_MS = 15_000
+// A face check asks Dojah several things in turn (each prompt's photo, then
+// the record), so it gets longer before the page gives up on it.
+const FACE_TIMEOUT_MS = 90_000
+const faceCheck = (path: string) => /\/(selfie|face)(\/|$|\?)/.test(path)
 
 /**
  * The API took too long or could not be reached. A page goes to
@@ -58,7 +62,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: 'no-store',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(faceCheck(path) ? FACE_TIMEOUT_MS : TIMEOUT_MS),
     })
   } catch (e) {
     return unavailable(e instanceof DOMException && e.name === 'TimeoutError' ? 'timeout' : 'down')

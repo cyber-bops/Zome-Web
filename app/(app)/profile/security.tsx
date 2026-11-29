@@ -146,7 +146,7 @@ function PinForgot({ onClose, onDone }: { onClose: () => void; onDone: (t: strin
     catch (e) { setNote(words(e)) } finally { setBusy(false) }
   }
   if (step === 'ask') return (
-    <Sheet eyebrow="Reset PIN" title="Reset your PIN" lede="We’ll email you a code. After a reset, payments to bank accounts wait 24 hours, to keep your money safe." onClose={onClose}
+    <Sheet eyebrow="Reset PIN" title="Reset your PIN" lede="We’ll email you a code, then take a quick selfie to make sure it’s you." onClose={onClose}
       foot={<><button type="button" className="btn soft" onClick={onClose}>Cancel</button><button type="button" className="btn" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Email me a code'}</button></>}>
       {note && <p className="err" role="alert">{note}</p>}
     </Sheet>
@@ -166,7 +166,7 @@ function PinForgot({ onClose, onDone }: { onClose: () => void; onDone: (t: strin
   return <PinSheet eyebrow="Reset PIN" title="Enter the new PIN again" busyWord="Saving…" onClose={onClose}
     onPin={async p => {
       if (p !== first) { setNote('Those two PINs were different. Choose it again.'); setStep('new'); return null }
-      try { await call('vault/pin/reset', 'POST', { code, new_pin: p }); onDone('PIN reset. Bank transfers resume in 24 hours.'); return null }
+      try { await call('vault/pin/reset', 'POST', { code, new_pin: p }); onDone('PIN reset'); return null }
       catch (e) {
         const w = words(e)
         if (/code/i.test(w)) { setNote(w); setStep('code'); return null }

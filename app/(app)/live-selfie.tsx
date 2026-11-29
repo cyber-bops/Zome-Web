@@ -19,6 +19,24 @@ const words: Record<string, string> = { smile: 'Now smile', open_mouth: 'Now ope
 // first gate: the server's checks are what decide.
 const virtualCamera = /obs|virtual|manycam|snap camera|xsplit|droidcam|epoccam|iriun|\bcamo\b|\bndi\b|splitcam|youcam|mmhmm|vcam|chromacam|v4l2loopback|dummy video|unity video capture|e2esoft|camtwist|altercam|webcamoid|fake/i
 
+// The face tracker, loaded once per page and kept: opening the selfie a
+// second time doesn't load it again. Loading starts as soon as the selfie
+// opens, alongside the camera, not after it.
+let trackerLoad: Promise<FaceLandmarker> | null = null
+function loadTracker(): Promise<FaceLandmarker> {
+  trackerLoad ??= (async () => {
+    const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision')
+    const fileset = await FilesetResolver.forVisionTasks('/mediapipe/wasm')
+    const make = (delegate: 'GPU' | 'CPU') => FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: '/mediapipe/face_landmarker.task', delegate },
+      outputFaceBlendshapes: true, runningMode: 'VIDEO', numFaces: 2,
+    })
+    return make('GPU').catch(() => make('CPU'))
+  })()
+  trackerLoad.catch(() => { trackerLoad = null }) // a failed load is tried again next time
+  return trackerLoad
+}
+
 type Step = 'loading' | 'align' | 'straight' | 'action' | 'checking' | 'passed' | 'failed'
 
 export function LiveSelfie({ start, submit, onDone }: {
@@ -32,6 +50,7 @@ export function LiveSelfie({ start, submit, onDone }: {
   const frame = useRef(0)
   const run = useRef(0) // bumps on every restart, so a stale loop stops
   const [step, setStep] = useState<Step>('loading')
+  const [seeing, setSeeing] = useState(false) // the camera is showing, while the rest gets ready
   const [hint, setHint] = useState('Opening your camera…')
   const [index, setIndex] = useState(0)
   const [actions, setActions] = useState<string[]>([])
@@ -53,9 +72,11 @@ export function LiveSelfie({ start, submit, onDone }: {
   const begin = useCallback(async () => {
     stop()
     const mine = ++run.current
-    setStep('loading'); setProblem(null); setIndex(0); setShots(0); setHint('Opening your camera…')
+    setStep('loading'); setProblem(null); setSeeing(false); setIndex(0); setShots(0); setHint('Opening your camera…')
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocamera')
+      const ready = loadTracker() // in parallel with the camera
+      ready.catch(() => {})
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
       stream.current = s
       const track = s.getVideoTracks()[0]
@@ -66,21 +87,15 @@ export function LiveSelfie({ start, submit, onDone }: {
       const devices = await navigator.mediaDevices.enumerateDevices().catch(() => [] as MediaDeviceInfo[])
       const named = devices.find(d => d.deviceId && d.deviceId === settings.deviceId)?.label ?? ''
       if (!track || virtualCamera.test(track.label) || virtualCamera.test(named)) throw new Error('virtual')
-      if (!tracker.current) {
-        setHint('Getting ready…')
-        const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision')
-        const fileset = await FilesetResolver.forVisionTasks('/mediapipe/wasm')
-        const make = (delegate: 'GPU' | 'CPU') => FaceLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: '/mediapipe/face_landmarker.task', delegate },
-          outputFaceBlendshapes: true, runningMode: 'VIDEO', numFaces: 2,
-        })
-        tracker.current = await make('GPU').catch(() => make('CPU'))
-      }
-      if (run.current !== mine) return
+      // The person sees themselves at once, while the tracker finishes
+      // loading and the server sets the prompts.
       const v = video.current!
       v.srcObject = s
-      await v.play().catch(() => {})
-      const challenge = await start()
+      v.play().catch(() => {})
+      setSeeing(true)
+      setHint('Getting ready…')
+      const [t, challenge] = await Promise.all([ready, start()])
+      tracker.current = t
       if (run.current !== mine) return
       setActions(challenge.actions)
       track_(mine, challenge, track.label || 'camera')
@@ -242,8 +257,8 @@ export function LiveSelfie({ start, submit, onDone }: {
           <circle className={`arc${offset >= 100 ? ' empty' : ''}`} cx="60" cy="60" r="58" pathLength={100} strokeDasharray="100" strokeDashoffset={offset} />
         </svg>
         <div className={`selfie-cam ${live ? 'live' : step}`}>
-          <video ref={video} className={live ? '' : 'hidden-video'} playsInline muted autoPlay aria-label="Your camera" />
-          {(step === 'loading' || step === 'checking') && <span className="selfie-wait">{step === 'checking' ? 'Checking…' : hint}</span>}
+          <video ref={video} className={live || (step === 'loading' && seeing) ? '' : 'hidden-video'} playsInline muted autoPlay aria-label="Your camera" />
+          {(step === 'loading' || step === 'checking') && <span className={`selfie-wait${step === 'loading' && seeing ? ' over' : ''}`}>{step === 'checking' ? 'Checking…' : hint}</span>}
           {step === 'failed' && <FaceDoodle />}
           {step === 'passed' && (
             <svg className="selfie-tick" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 25l7 7 14-15" pathLength={1} /></svg>

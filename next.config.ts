@@ -10,6 +10,12 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        // The face tracker's files (about 11 MB): kept by the browser for a
+        // week, so the selfie opens at once after the first time.
+        source: '/mediapipe/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
+      },
+      {
         source: '/:path*',
         headers: [
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },

@@ -918,6 +918,7 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .selfie-cam video, .selfie-cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .selfie-cam video { transform: scaleX(-1); } /* a mirror, as people expect; the photo itself is not flipped */
 .selfie-wait { font-size: 13px; color: var(--ink-3); }
+.selfie-wait.over { position: relative; z-index: 1; color: #fff; background: rgba(20,16,15,.55); padding: 4px 10px; border-radius: 999px; } /* over the face while it gets ready */
 .selfie-cam.starting .selfie-wait { animation: selfie-pulse 1.4s ease-in-out infinite; }
 @keyframes selfie-pulse { 50% { opacity: .4; } }
 .selfie-tips { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; margin: 20px 0 4px; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink-3); }

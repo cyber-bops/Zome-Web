@@ -12,12 +12,12 @@ import type { FaceLandmarker } from '@mediapipe/tasks-vision'
 // photo with Dojah, the order, the timing, and that it's one face throughout.
 
 export type Challenge = { id: string; actions: string[]; expires_at: string }
-export type Answer = { challenge_id: string; straight: string; actions: string[]; taken_at: number[]; camera: string }
+export type Answer = { challenge_id: string; straight: string; actions: string[]; taken_at: number[]; camera: string; flash: string[] }
 
 const words: Record<string, string> = { smile: 'Now smile', open_mouth: 'Now open your mouth', blink: 'Now blink slowly' }
 // Virtual and phone-as-webcam cameras, refused by name. Not a guarantee, a
 // first gate: the server's checks are what decide.
-const virtualCamera = /obs|virtual|manycam|snap camera|xsplit|droidcam|epoccam|iriun|camo\b|ndi|splitcam|youcam|mmhmm|vcam|chromacam/i
+const virtualCamera = /obs|virtual|manycam|snap camera|xsplit|droidcam|epoccam|iriun|\bcamo\b|\bndi\b|splitcam|youcam|mmhmm|vcam|chromacam|v4l2loopback|dummy video|unity video capture|e2esoft|camtwist|altercam|webcamoid|fake/i
 
 type Step = 'loading' | 'align' | 'straight' | 'action' | 'checking' | 'passed' | 'failed'
 
@@ -36,6 +36,7 @@ export function LiveSelfie({ start, submit, onDone }: {
   const [index, setIndex] = useState(0)
   const [actions, setActions] = useState<string[]>([])
   const [problem, setProblem] = useState<string | null>(null)
+  const [flash, setFlash] = useState<'' | 'warm' | 'cool'>('') // the screen's flash, for the reflection check
   // Whether the camera failed (no tips about light) or the check did, and
   // whether the day's tries are used up (nothing to try again).
   const [cameraTrouble, setCameraTrouble] = useState(false)
@@ -58,7 +59,13 @@ export function LiveSelfie({ start, submit, onDone }: {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
       stream.current = s
       const track = s.getVideoTracks()[0]
-      if (!track || virtualCamera.test(track.label)) throw new Error('virtual')
+      // The label the stream gives, and the one the device list gives for
+      // its id: a virtual camera is refused by either name (the server
+      // checks the label again).
+      const settings = track?.getSettings?.() ?? {}
+      const devices = await navigator.mediaDevices.enumerateDevices().catch(() => [] as MediaDeviceInfo[])
+      const named = devices.find(d => d.deviceId && d.deviceId === settings.deviceId)?.label ?? ''
+      if (!track || virtualCamera.test(track.label) || virtualCamera.test(named)) throw new Error('virtual')
       if (!tracker.current) {
         setHint('Getting ready…')
         const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision')
@@ -175,11 +182,35 @@ export function LiveSelfie({ start, submit, onDone }: {
     frame.current = requestAnimationFrame(tick)
   }
 
+  // flashCheck lights the screen warm, then cool, and takes a small crop of
+  // the face under each: a face in front of the screen reflects it, a video
+  // on another screen doesn't (the server measures it). If the face barely
+  // changed, it flashes once more, longer.
+  const flashCheck = async (): Promise<string[]> => {
+    const v = video.current
+    if (!v || !tracker.current) return []
+    const pause = (ms: number) => new Promise(r => setTimeout(r, ms))
+    const grab = () => faceCrop(v, tracker.current!.detectForVideo(v, performance.now()).faceLandmarks[0])
+    let out: string[] = []
+    for (const wait of [320, 560]) {
+      setFlash('warm'); await pause(wait); const warm = grab()
+      setFlash('cool'); await pause(wait); const cool = grab()
+      setFlash('')
+      out = [warm.jpeg, cool.jpeg]
+      if (cool.balance - warm.balance >= 0.012) break
+      await pause(250)
+    }
+    return out
+  }
+
   const finish = async (mine: number, challenge: Challenge, shots: { straight?: string; actions: string[]; taken: number[] }, camera: string) => {
-    stop()
+    cancelAnimationFrame(frame.current)
     setStep('checking'); setHint('Checking…')
+    let flashShots: string[] = []
+    try { flashShots = await flashCheck() } catch { setFlash('') }
+    stop()
     try {
-      await submit({ challenge_id: challenge.id, straight: shots.straight!, actions: shots.actions, taken_at: shots.taken, camera })
+      await submit({ challenge_id: challenge.id, straight: shots.straight!, actions: shots.actions, taken_at: shots.taken, camera, flash: flashShots })
       if (run.current > mine + 1) return
       // A beat to see it worked: the ring closes green and a tick draws.
       setStep('passed')
@@ -204,6 +235,7 @@ export function LiveSelfie({ start, submit, onDone }: {
   const offset = step === 'passed' ? 0 : live ? 100 - (shots / total) * 100 : step === 'failed' ? 100 : 74
   return (
     <div className="live-selfie">
+      {flash && <div className={`flash-screen ${flash}`} aria-hidden="true" />}
       <div className={`selfie-stage ${step}`}>
         <svg className="selfie-ring" viewBox="0 0 120 120" aria-hidden="true">
           <circle className="track" cx="60" cy="60" r="58" pathLength={100} />
@@ -325,4 +357,28 @@ function snap(v: HTMLVideoElement, face?: { x: number; y: number }[]): string {
   c.width = out; c.height = out
   c.getContext('2d')!.drawImage(v, sx, sy, side, side, 0, 0, out, out)
   return c.toDataURL('image/jpeg', 0.92).split(',')[1]
+}
+
+// faceCrop is a small square of the face, its colour read over the middle
+// half as (blue - red) / (red + green + blue), as the server reads it, and
+// the crop as a JPEG in base64.
+function faceCrop(v: HTMLVideoElement, face?: { x: number; y: number }[]): { jpeg: string; balance: number } {
+  const w = v.videoWidth, h = v.videoHeight
+  let side = Math.min(w, h) / 2, sx = (w - side) / 2, sy = (h - side) / 2
+  if (face?.length) {
+    let minX = 1, maxX = 0, minY = 1, maxY = 0
+    for (const p of face) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y) }
+    side = Math.max(32, Math.min(w, h, Math.max((maxX - minX) * w, (maxY - minY) * h)))
+    sx = Math.min(Math.max(0, (minX + maxX) / 2 * w - side / 2), w - side)
+    sy = Math.min(Math.max(0, (minY + maxY) / 2 * h - side / 2), h - side)
+  }
+  const c = document.createElement('canvas')
+  c.width = 160; c.height = 160
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.drawImage(v, sx, sy, side, side, 0, 0, 160, 160)
+  const d = g.getImageData(40, 40, 80, 80).data
+  let r = 0, gr = 0, b = 0
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; gr += d[i + 1]; b += d[i + 2] }
+  const total = r + gr + b
+  return { jpeg: c.toDataURL('image/jpeg', 0.9).split(',')[1], balance: total ? (b - r) / total : 0 }
 }

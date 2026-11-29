@@ -1074,3 +1074,9 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .modal-backdrop.in-place { position: absolute; inset: 0 0 auto 0; z-index: 30; min-height: 100%; border-radius: 22px; background: rgba(21,25,31,.22); backdrop-filter: blur(3px);
   display: grid; place-items: start center; padding: 22px; overflow: visible; }
 .modal-backdrop.in-place .modal { max-width: 100%; box-shadow: 0 24px 60px rgba(21,25,31,.24); }
+
+/* The selfie's flash: the whole screen lights warm, then cool, for a moment,
+   so the face reflects it (the reflection check). */
+.flash-screen { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
+.flash-screen.warm { background: #FF9A3C; }
+.flash-screen.cool { background: #3C78FF; }

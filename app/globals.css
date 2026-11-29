@@ -1081,3 +1081,10 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .flash-screen { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
 .flash-screen.warm { background: #FF9A3C; }
 .flash-screen.cool { background: #3C78FF; }
+
+/* The notice before the selfie's camera opens */
+.selfie-consent { display: grid; gap: 12px; justify-items: stretch; text-align: left; max-width: 420px; margin: 0 auto; }
+.selfie-consent-lead { font-weight: 600; margin: 0; }
+.selfie-consent-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
+.selfie-consent .small { margin: 0; }
+.selfie-consent .btn { justify-self: center; margin-top: 4px; }

@@ -11,6 +11,10 @@ import type { FaceLandmarker } from '@mediapipe/tasks-vision'
 // The browser only guides and captures. The server decides: it checks every
 // photo with Dojah, the order, the timing, and that it's one face throughout.
 
+// The notice agreed to before the camera opens; sent to start a selfie and
+// kept with it (the API's liveness.ConsentNotice: change both together).
+export const SELFIE_CONSENT = 'selfie-notice-2026-11-29'
+
 export type Challenge = { id: string; actions: string[]; expires_at: string }
 export type Answer = { challenge_id: string; straight: string; actions: string[]; taken_at: number[]; camera: string; flash: string[] }
 
@@ -238,7 +242,20 @@ export function LiveSelfie({ start, submit, onDone }: {
     try { flashShots = await flashCheck() } catch { setFlash('') }
     stop()
     try {
-      await submit({ challenge_id: challenge.id, straight: shots.straight!, actions: shots.actions, taken_at: shots.taken, camera, flash: flashShots })
+      // A dropped connection sends the same photos again, twice at most: the
+      // server gives back the first copy's answer if it got there, and
+      // never asks Dojah twice for one selfie.
+      const answer: Answer = { challenge_id: challenge.id, straight: shots.straight!, actions: shots.actions, taken_at: shots.taken, camera, flash: flashShots }
+      for (let tries = 1; ; tries++) {
+        try { await submit(answer); break } catch (e) {
+          const err = e as { status?: number; type?: string }
+          const dropped = err?.status === 0 || err?.status === 502 || err?.status === 503 || err?.status === 504 || err?.type === 'Timeout' || err?.type === 'Offline' || err?.type === 'Unavailable'
+          if (!dropped || tries > 2 || run.current > mine + 1) throw e
+          setHint('Connection dropped. Trying again…')
+          await new Promise(r => setTimeout(r, 2500 * tries))
+          setHint('Checking…')
+        }
+      }
       if (run.current > mine + 1) return
       // A beat to see it worked: the ring closes green and a tick draws.
       setStep('passed')
@@ -253,7 +270,9 @@ export function LiveSelfie({ start, submit, onDone }: {
     }
   }
 
-  useEffect(() => { void begin(); return stop }, [begin, stop])
+  // The camera opens only once the person has agreed to the notice.
+  const [agreed, setAgreed] = useState(false)
+  useEffect(() => { if (!agreed) return; void begin(); return stop }, [agreed, begin, stop])
   // The tracker is shared by every selfie on the page (loadTracker): it is
   // never closed here, or the next selfie would get a dead one.
 
@@ -262,6 +281,18 @@ export function LiveSelfie({ start, submit, onDone }: {
   // The ring: a turning quarter while waiting, filling a step at a time while
   // live, closed when it passed, empty when it didn't.
   const offset = step === 'passed' ? 0 : live ? 100 - (shots / total) * 100 : step === 'failed' ? 100 : 74
+  if (!agreed) return (
+    <div className="live-selfie selfie-consent">
+      <p className="selfie-consent-lead">Before your camera opens</p>
+      <ul className="selfie-consent-list">
+        <li>We’ll take a few photos of your face while you follow the prompts, and match one to the photo on your NIN or BVN record, through our identity partner, to confirm it’s you.</li>
+        <li>We keep the one straight-on photo that matched, encrypted, until five years after your account closes, as the law requires of money services. The other photos are deleted as soon as the check ends.</li>
+        <li>Nothing is recorded until you start.</li>
+      </ul>
+      <p className="small">More in our <a className="link" href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
+      <button type="button" className="btn" onClick={() => setAgreed(true)}>I agree, start</button>
+    </div>
+  )
   return (
     <div className="live-selfie">
       {flash && <div className={`flash-screen ${flash}`} aria-hidden="true" />}
@@ -272,7 +303,7 @@ export function LiveSelfie({ start, submit, onDone }: {
         </svg>
         <div className={`selfie-cam ${live ? 'live' : step}`}>
           <video ref={video} className={live || (step === 'loading' && seeing) ? '' : 'hidden-video'} playsInline muted autoPlay aria-label="Your camera" />
-          {(step === 'loading' || step === 'checking') && <span className={`selfie-wait${step === 'loading' && seeing ? ' over' : ''}`}>{step === 'checking' ? 'Checking…' : hint}</span>}
+          {(step === 'loading' || step === 'checking') && <span className={`selfie-wait${step === 'loading' && seeing ? ' over' : ''}`}>{hint}</span>}
           {step === 'failed' && <FaceDoodle />}
           {step === 'passed' && (
             <svg className="selfie-tick" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 25l7 7 14-15" pathLength={1} /></svg>

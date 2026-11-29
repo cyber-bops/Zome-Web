@@ -6,7 +6,7 @@ import { call, Refused } from '@/lib/client'
 import { BvnSheet } from './bvn'
 import { LinkSheet } from './link'
 import { Sheet } from './sheet'
-import { LiveSelfie, type Answer, type Challenge } from './live-selfie'
+import { LiveSelfie, type Answer, type Challenge, SELFIE_CONSENT } from './live-selfie'
 
 // The set-up steps the web can do, in the app's words (IdentityScenes,
 // ProfileChecklistView), through the app's own routes: /v1/me/nin,
@@ -125,7 +125,7 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
   // Refusals in plain words: never a bare "not found" from the door. The
   // API's own refusals pass through whole, so the selfie can tell them apart.
   const plain = (e: unknown) => e instanceof Refused && e.status !== 404 ? e : new Error(words(e))
-  const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', {}).catch(e => { throw plain(e) }), [])
+  const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', { consent: SELFIE_CONSENT }).catch(e => { throw plain(e) }), [])
   const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a).catch(e => { throw plain(e) }) }, [])
   return (
     <Sheet eyebrow="Set up" title="Take a selfie" onClose={onClose} centred>

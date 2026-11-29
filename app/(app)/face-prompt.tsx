@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call } from '@/lib/client'
 import { FaceCancelled, registerFacePrompt } from '@/lib/face-prompt'
-import { LiveSelfie, type Answer, type Challenge } from './live-selfie'
+import { LiveSelfie, type Answer, type Challenge, SELFIE_CONSENT } from './live-selfie'
 import { Sheet } from './sheet'
 
 // The face check before risky actions (ADR-0066), in the centre of the
@@ -22,7 +22,7 @@ export function FacePrompt() {
     return () => registerFacePrompt(null)
   }, [])
 
-  const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', {}), [])
+  const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', { consent: SELFIE_CONSENT }), [])
   const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a) }, [])
   const close = useCallback(() => { settle.current?.reject(new FaceCancelled()); settle.current = null; setMessage(null) }, [])
   const done = useCallback(() => { settle.current?.resolve(); settle.current = null; setMessage(null) }, [])

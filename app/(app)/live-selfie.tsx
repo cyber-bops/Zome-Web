@@ -284,12 +284,8 @@ export function LiveSelfie({ start, submit, onDone }: {
   if (!agreed) return (
     <div className="live-selfie selfie-consent">
       <p className="selfie-consent-lead">Before your camera opens</p>
-      <ul className="selfie-consent-list">
-        <li>We’ll take a few photos of your face while you follow the prompts, and match one to the photo on your NIN or BVN record, through our identity partner, to confirm it’s you.</li>
-        <li>We keep the one straight-on photo that matched, encrypted, until five years after your account closes, as the law requires of money services. The other photos are deleted as soon as the check ends.</li>
-        <li>Nothing is recorded until you start.</li>
-      </ul>
-      <p className="small">More in our <a className="link" href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.</p>
+      <p className="selfie-consent-text">We’ll match your face to your NIN or BVN photo to confirm it’s you. We keep one photo, encrypted, as the law requires. The rest are deleted right away.</p>
+      <p className="small"><a className="link" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
       <button type="button" className="btn" onClick={() => setAgreed(true)}>I agree, start</button>
     </div>
   )

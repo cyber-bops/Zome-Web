@@ -100,7 +100,10 @@ export function LiveSelfie({ start, submit, onDone }: {
       setHint('Getting ready…')
       const slow = setTimeout(() => { if (run.current === mine) setHint('Still getting ready… the first time takes a moment.') }, 6000)
       const gaveUp = new Promise<never>((_, no) => setTimeout(() => no(new Error('We couldn’t get the selfie ready. Check your connection, then try again.')), 45000))
-      const [t, challenge] = await Promise.race([Promise.all([ready, start()]), gaveUp]).finally(() => clearTimeout(slow))
+      // The prompts' two minutes start only once the tracker is ready, not
+      // while it is still loading.
+      const both = ready.then(async t => [t, await start()] as const)
+      const [t, challenge] = await Promise.race([both, gaveUp]).finally(() => clearTimeout(slow))
       tracker.current = t
       if (run.current !== mine) return
       setActions(challenge.actions)

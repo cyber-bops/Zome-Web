@@ -140,7 +140,8 @@ export function PurseView({ purse, name, first, openFund, checklist, fund }: { p
     return () => document.removeEventListener('keydown', onKey)
   }, [sheet, bill, newCode])
 
-  const [whole, kobo] = (purse.balance_kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.')
+  const shownKobo = useCountUp(purse.balance_kobo)
+  const [whole, kobo] = (shownKobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.')
   const month = monthTotals(purse.movements)
   const rate = purse.interest_rate_bps > 0 ? (purse.interest_rate_bps / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 }) : null
   const next = checklist?.steps.find(s => s.state === 'to_do')
@@ -226,4 +227,30 @@ export function PurseView({ purse, name, first, openFund, checklist, fund }: { p
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   )
+}
+
+// useCountUp eases the balance from the old figure to the new one after a
+// payment or a top-up. The first figure is shown as it is: a purse that
+// briefly reads ₦0.00 would alarm anyone. Whole kobo only, so it never shows a figure that
+// isn't money. Off for reduced motion.
+function useCountUp(target: number): number {
+  const [shown, setShown] = useState(target)
+  const from = useRef(target)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { from.current = target; setShown(target); return }
+    const start = from.current, delta = target - start
+    if (delta === 0) { setShown(target); return }
+    const began = performance.now(), length = Math.min(1100, 450 + Math.abs(delta) / 4000)
+    let frame = 0
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - began) / length)
+      const eased = 1 - Math.pow(1 - t, 4)
+      setShown(Math.round(start + delta * eased))
+      if (t < 1) frame = requestAnimationFrame(tick)
+      else from.current = target
+    }
+    frame = requestAnimationFrame(tick)
+    return () => { cancelAnimationFrame(frame); from.current = target }
+  }, [target])
+  return shown
 }

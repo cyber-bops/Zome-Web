@@ -19,7 +19,7 @@ const words: Record<string, string> = { smile: 'Now smile', open_mouth: 'Now ope
 // first gate: the server's checks are what decide.
 const virtualCamera = /obs|virtual|manycam|snap camera|xsplit|droidcam|epoccam|iriun|camo\b|ndi|splitcam|youcam|mmhmm|vcam|chromacam/i
 
-type Step = 'loading' | 'align' | 'straight' | 'action' | 'checking' | 'failed'
+type Step = 'loading' | 'align' | 'straight' | 'action' | 'checking' | 'passed' | 'failed'
 
 export function LiveSelfie({ start, submit, onDone }: {
   start: () => Promise<Challenge>
@@ -36,6 +36,9 @@ export function LiveSelfie({ start, submit, onDone }: {
   const [index, setIndex] = useState(0)
   const [actions, setActions] = useState<string[]>([])
   const [problem, setProblem] = useState<string | null>(null)
+  // Whether the camera failed (no tips about light) or the check did.
+  const [cameraTrouble, setCameraTrouble] = useState(false)
+  const [shots, setShots] = useState(0) // photos taken: fills the ring, flashes the circle
 
   const stop = useCallback(() => {
     run.current++
@@ -47,7 +50,7 @@ export function LiveSelfie({ start, submit, onDone }: {
   const begin = useCallback(async () => {
     stop()
     const mine = ++run.current
-    setStep('loading'); setProblem(null); setIndex(0); setHint('Opening your camera…')
+    setStep('loading'); setProblem(null); setIndex(0); setShots(0); setHint('Opening your camera…')
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocamera')
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false })
@@ -73,12 +76,19 @@ export function LiveSelfie({ start, submit, onDone }: {
       setActions(challenge.actions)
       track_(mine, challenge, track.label || 'camera')
     } catch (e) {
-      const name = (e as Error)?.name === 'NotAllowedError' ? 'denied' : (e as Error)?.message
+      const err = e as Error
+      const name = err?.name === 'NotAllowedError' || err?.name === 'SecurityError' ? 'denied'
+        : err?.name === 'NotFoundError' || err?.name === 'OverconstrainedError' ? 'nocamera'
+        : err?.name === 'NotReadableError' || err?.name === 'AbortError' ? 'busy'
+        : err?.message
+      const camera = ['denied', 'nocamera', 'busy', 'virtual'].includes(name)
       setStep('failed')
+      setCameraTrouble(camera)
       setProblem(name === 'denied' ? 'Camera access is off for Zome. Turn it on in your browser’s settings for this site, then try again.'
         : name === 'virtual' ? 'Use your device’s own camera, not a virtual one, then try again.'
-        : name === 'nocamera' ? 'We couldn’t open a camera here. Use a phone or a computer with a camera, then try again.'
-        : e instanceof Error && e.message && !/^[a-z]+$/.test(e.message) ? e.message
+        : name === 'nocamera' ? 'We couldn’t find a camera here. Use a phone, or a computer with a camera, then try again.'
+        : name === 'busy' ? 'Another app is using your camera. Close it, then try again.'
+        : e instanceof Error && e.message && !/^[a-z]+$/.test(e.message) && !/^[A-Z][a-z]+Error\b|device|constraint/i.test(e.message) ? e.message
         : 'We couldn’t start the selfie. Please try again.')
       stop()
     }
@@ -99,7 +109,7 @@ export function LiveSelfie({ start, submit, onDone }: {
     const tick = () => {
       if (run.current !== mine) return
       if (Date.now() > deadline) {
-        setStep('failed'); setProblem('That took a little too long. Try again.'); stop(); return
+        setStep('failed'); setCameraTrouble(false); setProblem('That took a little too long. Try again.'); stop(); return
       }
       const now = performance.now()
       if (v.readyState >= 2 && now !== lastTs) {
@@ -134,7 +144,7 @@ export function LiveSelfie({ start, submit, onDone }: {
             setHint('Hold still')
             steadySince ||= now
             if (now - steadySince > 900) {
-              shots.straight = snap(v); shots.taken.push(Date.now()); lastShot = now
+              shots.straight = snap(v); shots.taken.push(Date.now()); lastShot = now; setShots(n => n + 1)
               phase = 0; setIndex(0); setStep('action'); setHint(words[challenge.actions[0]] ?? '')
             }
           }
@@ -143,7 +153,7 @@ export function LiveSelfie({ start, submit, onDone }: {
           const seen = want === 'smile' ? smile > 0.6 : want === 'open_mouth' ? jaw > 0.45 : blink > 0.6
           setHint(words[want] ?? '')
           if (seen) {
-            shots.actions.push(snap(v)); shots.taken.push(Date.now()); lastShot = now
+            shots.actions.push(snap(v)); shots.taken.push(Date.now()); lastShot = now; setShots(n => n + 1)
             if (phase + 1 < challenge.actions.length) {
               phase += 1; setIndex(phase); setHint(words[challenge.actions[phase]] ?? '')
             } else {
@@ -162,10 +172,14 @@ export function LiveSelfie({ start, submit, onDone }: {
     setStep('checking'); setHint('Checking…')
     try {
       await submit({ challenge_id: challenge.id, straight: shots.straight!, actions: shots.actions, taken_at: shots.taken, camera })
-      onDone()
+      if (run.current > mine + 1) return
+      // A beat to see it worked: the ring closes green and a tick draws.
+      setStep('passed')
+      setTimeout(onDone, reducedMotion() ? 0 : 1300)
     } catch (e) {
       if (run.current > mine + 1) return
       setStep('failed')
+      setCameraTrouble(false)
       setProblem((e as Error)?.message || 'That didn’t work this time. Please try again.')
     }
   }
@@ -174,28 +188,80 @@ export function LiveSelfie({ start, submit, onDone }: {
   useEffect(() => () => { tracker.current?.close(); tracker.current = null }, [])
 
   const live = step === 'align' || step === 'straight' || step === 'action'
+  const total = 1 + Math.max(actions.length, 2)
+  // The ring: a turning quarter while waiting, filling a step at a time while
+  // live, closed when it passed, empty when it didn't.
+  const offset = step === 'passed' ? 0 : live ? 100 - (shots / total) * 100 : step === 'failed' ? 100 : 74
   return (
     <div className="live-selfie">
-      <div className={`selfie-cam ${live ? 'live' : step}`}>
-        <video ref={video} className={live ? '' : 'hidden-video'} playsInline muted autoPlay aria-label="Your camera" />
-        {step === 'loading' && <span className="selfie-wait">{hint}</span>}
-        {step === 'checking' && <span className="selfie-wait">Checking…</span>}
-        {step === 'failed' && <span className="selfie-wait">Not yet</span>}
+      <div className={`selfie-stage ${step}`}>
+        <svg className="selfie-ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle className="track" cx="60" cy="60" r="58" pathLength={100} />
+          <circle className={`arc${offset >= 100 ? ' empty' : ''}`} cx="60" cy="60" r="58" pathLength={100} strokeDasharray="100" strokeDashoffset={offset} />
+        </svg>
+        <div className={`selfie-cam ${live ? 'live' : step}`}>
+          <video ref={video} className={live ? '' : 'hidden-video'} playsInline muted autoPlay aria-label="Your camera" />
+          {(step === 'loading' || step === 'checking') && <span className="selfie-wait">{step === 'checking' ? 'Checking…' : hint}</span>}
+          {step === 'failed' && <FaceDoodle />}
+          {step === 'passed' && (
+            <svg className="selfie-tick" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 25l7 7 14-15" pathLength={1} /></svg>
+          )}
+          {live && shots > 0 && <span key={shots} className="selfie-flash" aria-hidden="true" />}
+        </div>
       </div>
       {live && (
         <>
-          <p className="selfie-prompt" aria-live="polite">{hint}</p>
+          <p key={hint} className="selfie-prompt" aria-live="polite">{hint}</p>
           <ol className="selfie-steps" aria-label="Steps">
             <li className={step === 'action' ? 'done' : 'on'} />
             {actions.map((a, i) => <li key={a} className={step === 'action' ? (i < index ? 'done' : i === index ? 'on' : '') : ''} />)}
           </ol>
         </>
       )}
-      {step === 'failed' && problem && <p className="selfie-note" role="alert">{problem}</p>}
-      {step === 'failed' && <button type="button" className="btn span" onClick={() => void begin()}>Try again</button>}
+      {step === 'passed' && <p className="selfie-prompt done" role="status">That’s you. All set.</p>}
+      {step === 'failed' && (
+        <div className="selfie-again">
+          <h3>{cameraTrouble ? 'We need your camera' : 'Let’s try that once more'}</h3>
+          {problem && <p className="selfie-note" role="alert">{problem}</p>}
+          {!cameraTrouble && (
+            <ul className="selfie-chips" aria-label="Tips">
+              <li><SunIcon />Good light</li>
+              <li><PersonIcon />Just you</li>
+              <li><StillIcon />Hold still</li>
+            </ul>
+          )}
+          <button type="button" className="btn span retry" onClick={() => void begin()}><RetryIcon />Try again</button>
+        </div>
+      )}
     </div>
   )
 }
+
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// A friendly face for "not yet": it blinks, so it never reads as an error.
+function FaceDoodle() {
+  return (
+    <svg className="face-doodle" viewBox="0 0 96 96" aria-hidden="true">
+      <circle className="head" cx="48" cy="48" r="30" />
+      <g className="eyes"><circle cx="38" cy="44" r="2.6" /><circle cx="58" cy="44" r="2.6" /></g>
+      <path className="mouth" d="M38 58c3 3 6.5 4 10 4s7-1 10-4" />
+    </svg>
+  )
+}
+
+const SunIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></svg>
+)
+const PersonIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5" /></svg>
+)
+const StillIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M11 18h2" /></svg>
+)
+const RetryIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v4h-4" /></svg>
+)
 
 // placement says whether the face fits the circle: centred, and filling
 // enough of it (landmarks are 0 to 1 across the frame).

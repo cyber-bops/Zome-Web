@@ -942,3 +942,127 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .selfie-steps li.on { background: var(--ink); transform: scale(1.25); }
 .selfie-steps li.done { background: var(--pink, #FF95E8); }
 .selfie-cam video.hidden-video { visibility: hidden; }
+
+/* ───────── The selfie, alive: a ring that fills a step at a time ───────── */
+.selfie-stage { position: relative; width: min(264px, 78vw); aspect-ratio: 1; margin: 6px auto 0; display: grid; place-items: center; }
+.selfie-stage .selfie-cam { width: calc(100% - 26px); margin: 0; box-shadow: none; transition: background-color .4s ease; }
+.selfie-ring { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; overflow: visible; pointer-events: none; }
+.selfie-ring circle { fill: none; stroke-width: 2.6; }
+.selfie-ring .track { stroke: color-mix(in srgb, var(--ink) 8%, transparent); stroke-width: 1.4; }
+.selfie-ring .arc { stroke: var(--pink, #FF95E8); stroke-linecap: round; transition: stroke-dashoffset .7s cubic-bezier(.2,.9,.25,1.15), stroke .35s ease, opacity .3s; }
+.selfie-stage.passed .arc { stroke: var(--green); }
+.selfie-stage.failed .arc, .selfie-ring .arc.empty { opacity: 0; }
+.selfie-stage.passed .selfie-cam { background: color-mix(in srgb, var(--green) 12%, #fff); }
+.selfie-stage.failed .selfie-cam { background: color-mix(in srgb, var(--pink, #FF95E8) 10%, var(--key)); }
+.selfie-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 2; }
+.selfie-tick { width: 34%; z-index: 1; }
+.selfie-tick path { fill: none; stroke: var(--green); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.selfie-prompt.done { color: var(--green); }
+.face-doodle { width: 46%; z-index: 1; }
+.face-doodle .head { fill: #fff; stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 4 5; }
+.face-doodle .eyes circle { fill: var(--ink-2); }
+.face-doodle .mouth { fill: none; stroke: var(--ink-2); stroke-width: 2.2; stroke-linecap: round; }
+.selfie-again { display: grid; justify-items: center; width: 100%; }
+.selfie-again h3 { margin: 22px 0 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.selfie-again .selfie-note { margin-top: 6px; }
+.selfie-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.selfie-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px 7px 10px; border-radius: 99px; background: var(--tile, var(--key)); font-size: 12.5px; color: var(--ink-2); }
+.selfie-chips svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.btn.retry svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate .5s cubic-bezier(.3,1.5,.5,1); }
+.btn.retry:hover svg { rotate: -200deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .selfie-stage.loading .selfie-ring, .selfie-stage.checking .selfie-ring { animation: ring-turn 1.1s linear infinite; }
+  @keyframes ring-turn { from { rotate: -90deg; } to { rotate: 270deg; } }
+  .selfie-stage.straight .arc, .selfie-stage.action .arc { animation: ring-glow 1.6s ease-in-out infinite; }
+  @keyframes ring-glow { 50% { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--pink, #FF95E8) 80%, transparent)); } }
+  .selfie-flash { animation: flash .45s ease-out; }
+  @keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+  .selfie-prompt { animation: prompt-in .32s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes prompt-in { from { opacity: 0; translate: 0 6px; } }
+  .selfie-stage.passed { animation: pop .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0% { scale: 1; } 40% { scale: 1.05; } 100% { scale: 1; } }
+  .selfie-tick path { stroke-dashoffset: 1; animation: draw-tick .45s cubic-bezier(.6,0,.2,1) .25s forwards; }
+  @keyframes draw-tick { to { stroke-dashoffset: 0; } }
+  .selfie-stage.failed { animation: nudge .55s cubic-bezier(.3,.7,.4,1); }
+  @keyframes nudge { 15% { translate: -7px 0; } 35% { translate: 6px 0; } 55% { translate: -3px 0; } 75% { translate: 2px 0; } }
+  .face-doodle { animation: bob 3.2s ease-in-out .6s infinite; }
+  @keyframes bob { 50% { translate: 0 -3px; } }
+  .face-doodle .head { animation: dash-turn 14s linear infinite; transform-origin: 48px 48px; }
+  @keyframes dash-turn { to { rotate: 360deg; } }
+  .face-doodle .eyes { animation: blink 4s ease-in-out 1s infinite; transform-origin: 48px 44px; }
+  @keyframes blink { 0%, 92%, 100% { scale: 1 1; } 95% { scale: 1 .1; } }
+  .selfie-again h3, .selfie-again .selfie-note { animation: rise-soft .4s cubic-bezier(.2,.8,.2,1) both; }
+  .selfie-again .selfie-note { animation-delay: .06s; }
+  .selfie-chips li { animation: chip-in .45s cubic-bezier(.2,1.3,.4,1) both; }
+  .selfie-chips li:nth-child(1) { animation-delay: .14s; } .selfie-chips li:nth-child(2) { animation-delay: .22s; } .selfie-chips li:nth-child(3) { animation-delay: .3s; }
+  @keyframes chip-in { from { opacity: 0; scale: .85; translate: 0 6px; } }
+  .selfie-again .btn.retry { animation: rise-soft .4s cubic-bezier(.2,.8,.2,1) .36s both; }
+}
+
+/* ───────── Motion, everywhere: a press you can feel, things that arrive ─────────
+   One vocabulary: a quick springy press, a soft rise for what appears, a
+   stagger for lists, a draw for ticks. All of it off for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise-soft { from { opacity: 0; translate: 0 10px; } }
+
+  /* Press: everything tappable gives a little, and springs back. */
+  .btn, .pill, .tile, .feature, .modal-close, .eye, .copy, .photo-btn, .quiet-link, .link-btn {
+    transition: transform .22s cubic-bezier(.2,1.4,.4,1), background-color .2s ease, box-shadow .2s ease, opacity .2s ease, filter .2s ease;
+  }
+  .btn:not(:disabled):active, .pill:not(:disabled):active, .modal-close:active, .eye:active, .copy:active { transform: scale(.95); transition-duration: .08s; }
+  .tile:active, .feature:active { transform: scale(.975); transition-duration: .1s; }
+  .btn:not(:disabled):not(.soft):not(.danger):hover { filter: brightness(1.06); }
+  .tile:hover, .feature:hover { transform: translateY(-2px); }
+  .photo-btn:hover { transform: scale(1.04); }
+
+  /* Sheets: the backdrop softens in, the sheet rises with a little give. */
+  .modal-backdrop { animation: backdrop-in .28s ease; }
+  @keyframes backdrop-in { from { background-color: rgba(21,25,31,0); backdrop-filter: blur(0); } }
+  .modal-backdrop { backdrop-filter: blur(2px); }
+  .modal { animation: sheet-in .46s cubic-bezier(.2,1.15,.3,1); }
+  @keyframes sheet-in { from { opacity: 0; translate: 0 28px; scale: .98; } }
+  :where(.modal-body) > *, :where(.modal-foot) { animation: rise-soft .4s cubic-bezier(.2,.8,.2,1) both; }
+  :where(.modal-body) > :where(:nth-child(2)) { animation-delay: .04s; } :where(.modal-body) > :where(:nth-child(3)) { animation-delay: .08s; } :where(.modal-body) > :where(:nth-child(n+4)) { animation-delay: .12s; }
+  :where(.modal-foot) { animation-delay: .1s; }
+
+  /* Pages: each arrives in a soft cascade. */
+  :where(.view, .home-main) > * { animation: rise-soft .5s cubic-bezier(.2,.8,.2,1) both; }
+  :where(.view, .home-main) > :where(:nth-child(2)) { animation-delay: .05s; }
+  :where(.view, .home-main) > :where(:nth-child(3)) { animation-delay: .1s; }
+  :where(.view, .home-main) > :where(:nth-child(4)) { animation-delay: .15s; }
+  :where(.view, .home-main) > :where(:nth-child(n+5)) { animation-delay: .2s; }
+
+  /* The tabs: the line slides under the page you're on. */
+  .links a { position: relative; border-bottom-color: transparent !important; }
+  .links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1.5px; background: var(--ink); scale: 0 1; transform-origin: 50% 50%; transition: scale .35s cubic-bezier(.2,.9,.3,1.1); }
+  .links a[aria-current="page"]::after { scale: 1 1; }
+  .links a:hover::after { scale: .35 1; }
+  .links a[aria-current="page"]:hover::after { scale: 1 1; }
+  .links a { transition: color .2s ease; }
+
+  /* Receipts: lines print in, one after another. */
+  :where(.lines) > * { animation: rise-soft .4s cubic-bezier(.2,.8,.2,1) both; }
+  :where(.lines) > :where(:nth-child(2)) { animation-delay: .03s; } :where(.lines) > :where(:nth-child(3)) { animation-delay: .06s; } :where(.lines) > :where(:nth-child(4)) { animation-delay: .09s; }
+  :where(.lines) > :where(:nth-child(5)) { animation-delay: .12s; } :where(.lines) > :where(:nth-child(6)) { animation-delay: .15s; } :where(.lines) > :where(:nth-child(n+7)) { animation-delay: .18s; }
+
+  /* The checklist: a done step's circle fills and its tick draws. */
+  .step { animation: rise-soft .4s cubic-bezier(.2,.8,.2,1) both; }
+  .step:nth-of-type(2) { animation-delay: .04s; } .step:nth-of-type(3) { animation-delay: .08s; } .step:nth-of-type(4) { animation-delay: .12s; }
+  .step:nth-of-type(5) { animation-delay: .16s; } .step:nth-of-type(n+6) { animation-delay: .2s; }
+  .step.done i { animation: check-fill .5s cubic-bezier(.2,1.6,.4,1) .2s both; }
+  @keyframes check-fill { from { scale: .4; background-color: transparent; border-color: var(--ink-3); } }
+  .step.done i svg { animation: rise-soft .3s ease .45s both; }
+  .step .btn.small-btn:hover { transform: translateX(-2px); }
+
+  /* Toasts: a springy hello. */
+  .toast { animation: toast-spring .45s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes toast-spring { from { transform: translate(-50%, 18px) scale(.92); opacity: 0; } }
+
+  /* Copied: the word itself pops. */
+  .copy:focus-visible, .copy:active { transform: scale(.95); }
+
+  /* The balance: the figure eases in, never jumps (purse.tsx counts it up). */
+  .bal .big { animation: rise-soft .55s cubic-bezier(.2,.8,.2,1) both; }
+  .bal .under .chip { animation: chip-in .45s cubic-bezier(.2,1.3,.4,1) .35s both; }
+}

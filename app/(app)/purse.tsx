@@ -81,7 +81,7 @@ function Spark({ line }: { line: number[] }) {
 
 export function PurseView({ purse, name, first, openFund, checklist, fund }: { purse: Purse; name: string; first: string; openFund: boolean; checklist: Checklist | null; fund?: MyCareFund | null }) {
   const [sheet, setSheet] = useState<null | 'fund' | 'pay' | 'step'>(openFund ? 'fund' : null)
-  const [stepId, setStepId] = useState('bvn')
+  const [stepId, setStepId] = useState('nin')
   const [filter] = useState<Filter>('all')
   const [code, setCode] = useState<Code | null>(null)
   const [busy, setBusy] = useState(false)
@@ -218,7 +218,7 @@ export function PurseView({ purse, name, first, openFund, checklist, fund }: { p
         <Tape movements={purse.movements} balance={purse.balance_kobo} name={name} filter={filter} latest={5} />
       </div>
 
-      {sheet === 'fund' && <FundSheet onClose={close} onVerify={() => { setStepId('bvn'); setSheet('step') }} onLink={() => { setStepId('bank_account'); setSheet('step') }} linked={purse.linked_account} onDone={say} />}
+      {sheet === 'fund' && <FundSheet onClose={close} onVerify={() => { setStepId('nin'); setSheet('step') }} onLink={() => { setStepId('bank_account'); setSheet('step') }} linked={purse.linked_account} onDone={say} />}
       {sheet === 'step' && <SetupSheet step={stepId} onClose={close} onDone={say} />}
       {sheet === 'pay' && <PaySheet balance={purse.balance_kobo} onClose={close} onPaid={say} />}
       {bill && !sheet && <BillSheet bill={bill} onClose={() => { setBill(null); lookForBills() }} onDone={t => { setBills(bs => bs.filter(b => b.id !== bill.id)); say(t) }} />}

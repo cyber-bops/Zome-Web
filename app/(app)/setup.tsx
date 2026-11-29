@@ -28,24 +28,52 @@ function Digits({ id, value, set, length, onEnter }: { id: string; value: string
   )
 }
 
+// NinSheet confirms a NIN (NIN first, ADR-0027). A clear name match is
+// confirmed at once; anything else waits for a person at Zome (202, status
+// "review"), and the sheet says so. If Zome has no name for the person yet,
+// it asks for one, to match against the record.
+type NinResult = { status: 'verified' | 'review'; message?: string }
 function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
   const router = useRouter()
   const [nin, setNin] = useState('')
+  const [name, setName] = useState('')
+  const [askName, setAskName] = useState(false)
+  const [review, setReview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const nameOk = !askName || name.trim().split(/\s+/).length >= 2
   const go = async () => {
     if (nin.length !== 11) { setProblem('Enter all 11 digits.'); return }
+    if (!nameOk) { setProblem('Enter your first and last name.'); return }
     setBusy(true); setProblem(null)
-    try { await call('me/nin', 'POST', { nin }); router.refresh(); onClose(); onDone('NIN added') }
-    catch (e) { setProblem(words(e)) } finally { setBusy(false) }
+    try {
+      const r = await call<NinResult>('me/nin', 'POST', askName ? { nin, name: name.trim() } : { nin })
+      router.refresh()
+      if (r.status === 'review') { setReview(r.message || 'We’re checking the name on your NIN. We’ll email you.'); return }
+      onClose(); onDone('NIN confirmed')
+    } catch (e) {
+      if (e instanceof Refused && e.type === 'NameNeeded') { setAskName(true); setProblem(null) }
+      else setProblem(words(e))
+    } finally { setBusy(false) }
   }
+  if (review) return (
+    <Sheet eyebrow="Your NIN" title="We’re checking it" lede={review} onClose={onClose}
+      foot={<button type="button" className="btn" onClick={onClose}>Done</button>}>
+      <p className="small">You don’t need to do anything else. Once it’s confirmed, payments unlock.</p>
+    </Sheet>
+  )
   return (
-    <Sheet eyebrow="Set up" title="Add your NIN" lede="It’s on your NIN slip or the NIMC app. Can’t find it? Dial *346#." onClose={onClose}
-      foot={<><button type="button" className="btn soft" onClick={onClose}>Cancel</button><button type="button" className="btn" disabled={busy || nin.length !== 11} onClick={go}>{busy ? 'Checking…' : 'Continue'}</button></>}>
+    <Sheet eyebrow="Set up" title="Confirm your NIN" lede="It’s on your NIN slip or the NIMC app. Can’t find it? Dial *346#." onClose={onClose}
+      foot={<><button type="button" className="btn soft" onClick={onClose}>Cancel</button><button type="button" className="btn" disabled={busy || nin.length !== 11 || !nameOk} onClick={go}>{busy ? 'Checking…' : 'Continue'}</button></>}>
       <label className="label" htmlFor="nin">National Identification Number</label>
       <input id="nin" className="field mono big-digits" inputMode="numeric" autoComplete="off" maxLength={11} autoFocus placeholder="12345678901" value={nin}
         onChange={e => { setProblem(null); setNin(e.target.value.replace(/\D/g, '').slice(0, 11)) }} onKeyDown={e => { if (e.key === 'Enter') go() }} />
       <p className="small">{nin.length} of 11 digits</p>
+      {askName && <div className="field-row">
+        <label className="label" htmlFor="nin-name">Your first and last name</label>
+        <input id="nin-name" className="field" autoComplete="name" autoFocus placeholder="As it is on your NIN" value={name}
+          onChange={e => { setProblem(null); setName(e.target.value.slice(0, 120)) }} onKeyDown={e => { if (e.key === 'Enter') go() }} />
+      </div>}
       {problem && <p className="err" role="alert">{problem}</p>}
     </Sheet>
   )

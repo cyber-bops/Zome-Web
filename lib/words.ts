@@ -1,13 +1,13 @@
 // The iOS app's words (CarePurseView, ProfileChecklistView), for the web.
 
 export const stepWord: Record<string, string> = {
-  bvn: 'Add your BVN', nin: 'Add your NIN', selfie: 'Take a selfie', personal_info: 'Personal information',
+  bvn: 'Add your BVN', nin: 'Confirm your NIN', selfie: 'Take a selfie', personal_info: 'Personal information',
   phone: 'Phone number', next_of_kin: 'Next of kin', bank_account: 'Link a bank account',
 }
 
 /** One line under a step, saying what it gives. */
 export const stepWhy: Record<string, string> = {
-  bvn: 'Hold more in your purse, and pay any account.', nin: 'Confirms who you are.', selfie: 'Matches you to your ID.',
+  bvn: 'Raise your limits.', nin: 'Unlocks payments. It takes about a minute.', selfie: 'Matches you to your ID.',
   personal_info: 'Your name as your bank has it.', phone: 'So Zome can reach you.', next_of_kin: 'Someone Zome can reach for you.',
   bank_account: 'Add money straight from your bank.',
 }

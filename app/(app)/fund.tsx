@@ -160,7 +160,7 @@ export function FundSheet({ onClose, onVerify, onLink, linked, onDone }: {
             {QUICK.map(n => <button key={n} type="button" aria-pressed={amount === n} onClick={() => set(String(n))}>₦{n.toLocaleString('en-NG')}</button>)}
           </div>
           {problem && <p className={verify ? 'ps-note' : 'err'} role={verify ? 'status' : 'alert'}>{problem}</p>}
-          {verify && onVerify && <button type="button" className="btn soft top-gap wide" onClick={onVerify}>Add your BVN</button>}
+          {verify && onVerify && <button type="button" className="btn soft top-gap wide" onClick={onVerify}>Confirm your NIN</button>}
         </div>
         <button type="button" className="way-bar" onClick={() => setChoosing(true)} aria-haspopup="dialog">
           {way === 'debit' && linked ? <BankLogo code={linked.bank_code} name={linked.bank_name} /> : <span className="bank-logo" aria-hidden="true">⇄</span>}

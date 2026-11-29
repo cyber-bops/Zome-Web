@@ -152,7 +152,7 @@ export function LiveSelfie({ start, submit, onDone }: {
             setHint('Hold still')
             steadySince ||= now
             if (now - steadySince > 900) {
-              shots.straight = snap(v); shots.taken.push(Date.now()); lastShot = now; setShots(n => n + 1)
+              shots.straight = snap(v, r.faceLandmarks[0]); shots.taken.push(Date.now()); lastShot = now; setShots(n => n + 1)
               phase = 0; setIndex(0); setStep('action'); setHint(words[challenge.actions[0]] ?? '')
             }
           }
@@ -302,14 +302,27 @@ function brightness(v: HTMLVideoElement): number {
   return sum / (d.length / 4)
 }
 
-// snap is the camera's whole frame, uncropped, at most 1280 pixels on its
-// longer side, not mirrored, as a JPEG in base64 without its data: prefix.
-// Uncropped: the room around the face is part of what tells a live face.
-function snap(v: HTMLVideoElement): string {
+// snap is a square around the face the tracker sees: about twice the face's
+// size, centred on it, at most 1024 pixels, not mirrored, as a JPEG in base64
+// without its data: prefix. Around the face, not the whole frame: liveness
+// reads a face best with some of the room around it (it scored 77.7 to 100
+// at about half the photo, 0 at three quarters), and the far background can
+// hold another face (a photo on the wall: "two faces", 29 November 2026).
+function snap(v: HTMLVideoElement, face?: { x: number; y: number }[]): string {
   const w = v.videoWidth, h = v.videoHeight
-  const scale = Math.min(1, 1280 / Math.max(w, h))
+  let side = Math.min(w, h), sx = (w - side) / 2, sy = (h - side) / 2
+  if (face?.length) {
+    let minX = 1, maxX = 0, minY = 1, maxY = 0
+    for (const p of face) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y) }
+    const fw = (maxX - minX) * w, fh = (maxY - minY) * h
+    side = Math.min(w, h, Math.round(Math.max(fw, fh) * 2.1))
+    const cx = (minX + maxX) / 2 * w, cy = (minY + maxY) / 2 * h
+    sx = Math.min(Math.max(0, cx - side / 2), w - side)
+    sy = Math.min(Math.max(0, cy - side / 2), h - side)
+  }
+  const out = Math.min(1024, Math.round(side))
   const c = document.createElement('canvas')
-  c.width = Math.round(w * scale); c.height = Math.round(h * scale)
-  c.getContext('2d')!.drawImage(v, 0, 0, w, h, 0, 0, c.width, c.height)
+  c.width = out; c.height = out
+  c.getContext('2d')!.drawImage(v, sx, sy, side, side, 0, 0, out, out)
   return c.toDataURL('image/jpeg', 0.92).split(',')[1]
 }

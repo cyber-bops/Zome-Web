@@ -131,6 +131,8 @@ export type Purse = {
   movements: Movement[]
   top_ups: TopUp[]
   interest_rate_bps: number
+  // Interest earned this quarter: in balance_kobo, spendable, reinvested at the quarter's end.
+  interest_earned_kobo?: number
   /** Spent on each of the last 30 days (Lagos), oldest first; absent from an older API. */
   spent_by_day_kobo?: number[]
   linked_account?: Mandate

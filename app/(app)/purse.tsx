@@ -174,7 +174,7 @@ export function PurseView({ purse, name, first, openFund, checklist, fund }: { p
             <button type="button" className="eye" onClick={() => setHidden(h => !h)} aria-label={hidden ? 'Show balance' : 'Hide balance'} aria-pressed={hidden}><EyeIcon /></button>
           </div>
           <p className={`big${hidden ? ' hidden-amt' : ''}`} aria-label={hidden ? 'Balance hidden' : `Balance ${naira(purse.balance_kobo)}`}><span className="cur">₦</span><span className="n">{whole}</span><span className="k">.{kobo}</span></p>
-          <p className="under">{rate && <span className="chip">↑ {rate}% a year</span>}{month.interest > 0 && <span>+{naira(month.interest)} this month</span>}</p>
+          <p className="under">{rate && <span className="chip">↑ {rate}% a year</span>}{(purse.interest_earned_kobo ?? 0) > 0 && <span>+{naira(purse.interest_earned_kobo ?? 0)} earned this quarter</span>}</p>
         </div>
         {waiting && <p className="waiting">Waiting for {naira(waiting.total_kobo)} by transfer</p>}
         {bills.map(b => <BillCard key={b.id} bill={b} onOpen={() => setBill(b)} />)}

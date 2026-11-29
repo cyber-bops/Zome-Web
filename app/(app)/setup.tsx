@@ -126,7 +126,7 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
   const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', {}).catch(e => { throw new Error(words(e)) }), [])
   const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a).catch(e => { throw new Error(words(e)) }) }, [])
   return (
-    <Sheet eyebrow="Set up" title="Take a selfie" onClose={onClose}>
+    <Sheet eyebrow="Set up" title="Take a selfie" onClose={onClose} centred>
       <LiveSelfie start={start} submit={submit} onDone={() => { router.refresh(); onClose(); onDone('Selfie matched') }} />
     </Sheet>
   )

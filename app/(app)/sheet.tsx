@@ -6,27 +6,39 @@ import { CrossIcon } from '../icons'
 
 // A pop-up as a paper slip: a head (a small label, the title, a close cross),
 // a body, and a foot of one or two buttons. Escape or a click outside closes it.
-// It is drawn at the top of the page (a portal), so it is always centred on
-// the screen: never held inside a card that is moving or animated.
-export function Sheet({ title, eyebrow, lede, onClose, foot, children }: {
+//
+// Where it opens (owner, 29 November 2026): on a laptop, over the column it
+// was opened from, so the card seems to open up in place; the selfie, which
+// needs the person's full attention, `centred` on the screen. On a phone,
+// always from the bottom of the screen.
+export function Sheet({ title, eyebrow, lede, onClose, foot, children, centred }: {
   title: string
   eyebrow?: string
   lede?: string
   onClose: () => void
   foot?: React.ReactNode
   children?: React.ReactNode
+  centred?: boolean
 }) {
+  const [host, setHost] = useState<HTMLElement | null | undefined>(undefined)
   useEffect(() => {
+    const wide = window.matchMedia?.('(min-width: 1000px)').matches
+    const from = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const column = !centred && wide ? from?.closest<HTMLElement>('.view > *') ?? null : null
+    column?.classList.add('sheet-host')
+    setHost(column)
+    return () => column?.classList.remove('sheet-host')
+  }, [centred])
+  useEffect(() => {
+    if (host === undefined) return
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', key)
-    document.body.classList.add('locked')
+    if (!host) document.body.classList.add('locked')
     return () => { document.removeEventListener('keydown', key); document.body.classList.remove('locked') }
-  }, [onClose])
-  const [ready, setReady] = useState(false)
-  useEffect(() => setReady(true), [])
-  if (!ready) return null
+  }, [onClose, host])
+  if (host === undefined) return null
   return createPortal(
-    <div className="modal-backdrop" role="presentation" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className={`modal-backdrop${host ? ' in-place' : ''}`} role="presentation" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           {eyebrow && <span className="lbl">{eyebrow}</span>}
@@ -38,6 +50,6 @@ export function Sheet({ title, eyebrow, lede, onClose, foot, children }: {
         {foot && <div className="modal-foot">{foot}</div>}
       </div>
     </div>,
-    document.body,
+    host ?? document.body,
   )
 }

@@ -38,7 +38,7 @@ function Digits({ id, value, set, length, onEnter }: { id: string; value: string
 // "review"), and the sheet says so. If Zome has no name for the person yet,
 // it asks for one, to match against the record.
 type NinResult = { status: 'verified' | 'review'; message?: string }
-function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
+export function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
   const router = useRouter()
   const [nin, setNin] = useState('')
   const [name, setName] = useState('')

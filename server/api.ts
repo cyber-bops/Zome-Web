@@ -25,10 +25,10 @@ export async function callerAddress(): Promise<string> {
 
 // How long a page waits for the API before saying it is taking too long.
 const TIMEOUT_MS = 15_000
-// A face check asks Dojah several things in turn (each prompt's photo, then
-// the record), so it gets longer before the page gives up on it.
+// A face check, and an ID check (a record, then a code sent), ask Dojah
+// several things in turn, so they get longer before the page gives up.
 const FACE_TIMEOUT_MS = 90_000
-const faceCheck = (path: string) => /\/(selfie|face)(\/|$|\?)/.test(path)
+const faceCheck = (path: string) => /\/(selfie|face|bvn|nin|phone|onboarding)(\/|$|\?)/.test(path)
 
 /**
  * The API took too long or could not be reached. A page goes to

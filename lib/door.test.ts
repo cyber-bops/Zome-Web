@@ -84,6 +84,7 @@ test('the BVN and its code pass; nothing else under me/ does', () => {
 
 test('only a selfie may be large', () => {
   assert.equal(bodyLimit('me/selfie'), 5 * 1024 * 1024)
+  assert.equal(bodyLimit('me/bvn/confirm'), 5 * 1024 * 1024)
   assert.equal(bodyLimit('vault/transfers'), 16_384)
 })
 

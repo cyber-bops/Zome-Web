@@ -103,7 +103,7 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState(false)
-  const send = async (channel: 'sms' | 'whatsapp') => {
+  const send = async (channel: 'whatsapp') => {
     setBusy(true); setProblem(null)
     try { const r = await call<{ phone: string }>('me/phone/code', 'POST', { phone, channel }); setSentTo(r.phone); setCode(''); setStep('code') }
     catch (e) { setProblem(words(e)) } finally { setBusy(false) }
@@ -117,7 +117,7 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
   if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="Phone number confirmed" text="We’ll use it to reach you about your account and your money."
     onClose={onClose} primary={{ label: 'Done', onClick: onClose }} />
   if (step === 'code') return (
-    <Sheet eyebrow="Phone number" title="Enter the code" lede={`We sent it to ${sentTo}.`} onClose={onClose}
+    <Sheet eyebrow="Phone number" title="Enter the code" lede={`We sent it by WhatsApp to ${sentTo}.`} onClose={onClose}
       foot={<><button type="button" className="btn soft" disabled={busy} onClick={() => { setProblem(null); setStep('number') }}>Didn’t get it?</button><button type="button" className="btn" disabled={busy || code.length !== 6} onClick={confirm}>{busy ? 'Checking…' : 'Continue'}</button></>}>
       <label className="sr" htmlFor="phone-code">Code</label>
       <Digits id="phone-code" value={code} set={v => { setProblem(null); setCode(v) }} length={6} onEnter={confirm} />
@@ -126,12 +126,12 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
     </Sheet>
   )
   return (
-    <Sheet eyebrow="Set up" title="What’s your number?" lede="We’ll send you a quick code to make sure it’s yours." onClose={onClose}
-      foot={<><button type="button" className="btn soft" disabled={busy || phone.replace(/\D/g, '').length < 10} onClick={() => send('whatsapp')}>Send by WhatsApp</button><button type="button" className="btn" disabled={busy || phone.replace(/\D/g, '').length < 10} onClick={() => send('sms')}>{busy ? 'Sending…' : 'Send by SMS'}</button></>}>
+    <Sheet eyebrow="Set up" title="What’s your number?" lede="We’ll send a quick code by WhatsApp to make sure it’s yours." onClose={onClose}
+      foot={<button type="button" className="btn span" disabled={busy || phone.replace(/\D/g, '').length < 10} onClick={() => send('whatsapp')}>{busy ? 'Sending…' : 'Send code by WhatsApp'}</button>}>
       <label className="label" htmlFor="phone">Phone number</label>
       <input id="phone" className="field mono" type="tel" inputMode="tel" autoComplete="tel" autoFocus placeholder="0803 123 4567" value={phone}
         onChange={e => { setProblem(null); setPhone(e.target.value.replace(/[^\d+ ]/g, '').slice(0, 16)) }} />
-      {busy && <Working steps={[{ at: 0, text: 'Sending your code…' }, { at: 6000, text: 'Still sending. Text messages can take up to a minute.' }]} />}
+      {busy && <Working steps={[{ at: 0, text: 'Sending your code…' }, { at: 6000, text: 'Still sending. It can take up to a minute.' }]} />}
       {problem && <p className="err" role="alert">{problem}</p>}
     </Sheet>
   )

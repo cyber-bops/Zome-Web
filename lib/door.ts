@@ -30,7 +30,7 @@ const allowed: Array<[string, RegExp]> = [
   ['POST', /^fund\/[a-z0-9-]{6,40}$/],
   ['POST', /^fund\/[a-z0-9-]{6,40}\/report$/],
   ['POST', /^me\/bvn$/],
-  ['POST', /^me\/bvn\/confirm$/],
+  ['POST', /^me\/bvn\/(confirm|code)$/],
   ['POST', /^me\/nin$/],
   ['POST', /^me\/selfie(\/challenge)?$/],
   ['POST', /^me\/phone\/(code|confirm)$/],

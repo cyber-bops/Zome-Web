@@ -6,6 +6,7 @@ import { call, Refused } from '@/lib/client'
 import { Sheet } from './sheet'
 import { OutcomeSheet } from './outcome'
 import { unreachable } from './setup'
+import { Working } from './working'
 
 // Adding a BVN: the eleven digits, then the code sent by SMS to the phone the
 // bank has for it (ADR-0052 §16), then the name from the record. Nothing
@@ -24,31 +25,34 @@ export function BvnSheet({ onClose, onDone }: { onClose: () => void; onDone: (t:
   const [rec, setRec] = useState<Rec | null>(null)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
+  // What the wait is for: the record, then the code on its way.
+  const [stage, setStage] = useState<'finding' | 'sending' | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null) // the name on the record
   const [down, setDown] = useState<{ text: string; retry: () => void } | null>(null)
 
   const lookUp = async () => {
     if (bvn.length !== 11) { setProblem('Enter all 11 digits.'); return }
-    setBusy(true); setProblem(null)
+    setBusy(true); setProblem(null); setStage('finding')
     let found: Rec
     try { found = await call<Rec>('me/bvn', 'POST', { bvn }) }
-    catch (e) { if (unreachable(e)) setDown({ text: words(e), retry: lookUp }); else setProblem(words(e)); setBusy(false); return }
+    catch (e) { if (unreachable(e)) setDown({ text: words(e), retry: lookUp }); else setProblem(words(e)); setBusy(false); setStage(null); return }
     setRec(found)
     await sendCode(found)
+    setStage(null)
   }
   // The code by SMS to the phone the bank has, straight after the lookup.
   // "Send a new code" sends another, without looking the BVN up again.
   const sendCode = async (r = rec) => {
     if (!r) return
-    setBusy(true); setProblem(null)
+    setBusy(true); setProblem(null); setStage('sending')
     try {
       const sent = await call<{ confirmation: string }>('me/bvn/code', 'POST', { confirmation: r.confirmation })
       setRec({ ...r, confirmation: sent.confirmation }); setCode(''); setStep('code')
     } catch (e) {
       if (e instanceof Refused && e.type === 'ConfirmationExpired') { setStep('number'); setRec(null) }
       if (unreachable(e)) setDown({ text: words(e), retry: () => sendCode(r) }); else setProblem(words(e))
-    } finally { setBusy(false) }
+    } finally { setBusy(false); setStage(null) }
   }
   const confirm = async () => {
     if (!rec || code.length !== 6) return
@@ -81,16 +85,20 @@ export function BvnSheet({ onClose, onDone }: { onClose: () => void; onDone: (t:
           onChange={e => { setProblem(null); setCode(e.target.value.replace(/\D/g, '').slice(0, 6)) }} onKeyDown={e => { if (e.key === 'Enter') confirm() }} />
         {Array.from({ length: 6 }, (_, i) => <span key={i} aria-hidden="true" className={`box${i === code.length ? ' next' : ''}`}>{code[i] ?? ''}</span>)}
       </div>
+      {stage === 'sending' && <Working steps={[{ at: 0, text: `Sending a new code to ${rec.phone}…` }, { at: 8000, text: 'Still sending. Text messages can take up to a minute.' }]} />}
+      {busy && stage === null && <Working steps={[{ at: 0, text: 'Checking your code…' }, { at: 6000, text: 'Adding your BVN…' }]} />}
       {problem && <p className="err" role="alert">{problem}</p>}
     </Sheet>
   )
   return (
     <Sheet eyebrow="Set up" title="Add your BVN" lede="We’ll send a code by SMS to the phone number your bank has for it, to confirm it’s really you. Can’t remember your BVN? Dial *565*0#." onClose={onClose}
-      foot={<><button type="button" className="btn soft" onClick={onClose}>Cancel</button><button type="button" className="btn" disabled={busy || bvn.length !== 11} onClick={lookUp}>{busy ? 'Sending code…' : 'Continue'}</button></>}>
+      foot={<><button type="button" className="btn soft" onClick={onClose}>Cancel</button><button type="button" className="btn" disabled={busy || bvn.length !== 11} onClick={lookUp}>{stage === 'sending' ? 'Sending code…' : busy ? 'Checking…' : 'Continue'}</button></>}>
       <label className="label" htmlFor="bvn">Bank Verification Number</label>
       <input id="bvn" className="field mono big-digits" inputMode="numeric" autoComplete="off" maxLength={11} autoFocus placeholder="22100000000" value={bvn}
         onChange={e => { setProblem(null); setBvn(e.target.value.replace(/\D/g, '').slice(0, 11)) }} onKeyDown={e => { if (e.key === 'Enter') lookUp() }} />
       <p className="small">{bvn.length} of 11 digits</p>
+      {stage === 'finding' && <Working steps={[{ at: 0, text: 'Finding your BVN record…' }, { at: 8000, text: 'Still looking. The bank’s records can be slow.' }]} />}
+      {stage === 'sending' && rec && <Working steps={[{ at: 0, text: `Sending a code by SMS to ${rec.phone}…` }, { at: 8000, text: 'Still sending. Text messages can take up to a minute.' }]} />}
       {problem && <p className="err" role="alert">{problem}</p>}
     </Sheet>
   )

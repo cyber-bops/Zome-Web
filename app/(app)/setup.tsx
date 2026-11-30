@@ -7,6 +7,7 @@ import { BvnSheet } from './bvn'
 import { LinkSheet } from './link'
 import { Sheet } from './sheet'
 import { OutcomeSheet } from './outcome'
+import { Working } from './working'
 import { LiveSelfie, type Answer, type Challenge, SELFIE_CONSENT } from './live-selfie'
 
 // The set-up steps the web can do, in the app's words (IdentityScenes,
@@ -82,6 +83,7 @@ function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
       <input id="nin" className="field mono big-digits" inputMode="numeric" autoComplete="off" maxLength={11} autoFocus placeholder="12345678901" value={nin}
         onChange={e => { setProblem(null); setNin(e.target.value.replace(/\D/g, '').slice(0, 11)) }} onKeyDown={e => { if (e.key === 'Enter') go() }} />
       <p className="small">{nin.length} of 11 digits</p>
+      {busy && <Working steps={[{ at: 0, text: 'Checking your NIN…' }, { at: 4000, text: 'Matching your details with the record…' }, { at: 11000, text: 'Almost there. The ID service can be slow.' }]} />}
       {askName && <div className="field-row">
         <label className="label" htmlFor="nin-name">Your first and last name</label>
         <input id="nin-name" className="field" autoComplete="name" autoFocus placeholder="As it is on your NIN" value={name}
@@ -119,6 +121,7 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
       foot={<><button type="button" className="btn soft" disabled={busy} onClick={() => { setProblem(null); setStep('number') }}>Didn’t get it?</button><button type="button" className="btn" disabled={busy || code.length !== 6} onClick={confirm}>{busy ? 'Checking…' : 'Continue'}</button></>}>
       <label className="sr" htmlFor="phone-code">Code</label>
       <Digits id="phone-code" value={code} set={v => { setProblem(null); setCode(v) }} length={6} onEnter={confirm} />
+      {busy && <Working steps={[{ at: 0, text: 'Checking your code…' }]} />}
       {problem && <p className="err" role="alert">{problem}</p>}
     </Sheet>
   )
@@ -128,6 +131,7 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
       <label className="label" htmlFor="phone">Phone number</label>
       <input id="phone" className="field mono" type="tel" inputMode="tel" autoComplete="tel" autoFocus placeholder="0803 123 4567" value={phone}
         onChange={e => { setProblem(null); setPhone(e.target.value.replace(/[^\d+ ]/g, '').slice(0, 16)) }} />
+      {busy && <Working steps={[{ at: 0, text: 'Sending your code…' }, { at: 6000, text: 'Still sending. Text messages can take up to a minute.' }]} />}
       {problem && <p className="err" role="alert">{problem}</p>}
     </Sheet>
   )

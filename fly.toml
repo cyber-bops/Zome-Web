@@ -18,7 +18,9 @@ primary_region = "fra"
   force_https = true
   auto_stop_machines = "suspend"
   auto_start_machines = true
-  min_machines_running = 0
+  # One machine always awake (owner, 30 November 2026), as for the API: no
+  # one's first tap waits on a machine waking.
+  min_machines_running = 1
 
   [[http_service.checks]]
     grace_period = "10s"

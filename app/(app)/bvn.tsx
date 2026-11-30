@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { call, Refused } from '@/lib/client'
 import { Sheet } from './sheet'
+import { OutcomeSheet } from './outcome'
+import { unreachable } from './setup'
 
 // Adding a BVN, as the app has it (IdentityScenes): the eleven digits, the
 // record to recognise ("Is this you?"), then the code sent to the phone the
@@ -23,25 +25,32 @@ export function BvnSheet({ onClose, onDone }: { onClose: () => void; onDone: (t:
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+  const [down, setDown] = useState<{ text: string; retry: () => void } | null>(null)
 
   const lookUp = async () => {
     if (bvn.length !== 11) { setProblem('Enter all 11 digits.'); return }
     setBusy(true); setProblem(null)
     try { setRec(await call<Rec>('me/bvn', 'POST', { bvn })); setCode(''); setStep('you') }
-    catch (e) { setProblem(words(e)) } finally { setBusy(false) }
+    catch (e) { if (unreachable(e)) setDown({ text: words(e), retry: lookUp }); else setProblem(words(e)) } finally { setBusy(false) }
   }
   const confirm = async () => {
     if (!rec || code.length !== 6) return
     setBusy(true); setProblem(null)
     try {
       await call('me/bvn/confirm', 'POST', { confirmation: rec.confirmation, code })
-      router.refresh(); onClose(); onDone('BVN added · you can hold more and pay any account')
+      router.refresh(); setDone(true)
     } catch (e) {
       if (e instanceof Refused && e.type === 'ConfirmationExpired') { setStep('number'); setRec(null) }
-      setProblem(words(e)); setCode('')
+      // Unreachable keeps the code typed, so "Try again" can send it again.
+      if (unreachable(e)) setDown({ text: words(e), retry: confirm }); else { setProblem(words(e)); setCode('') }
     } finally { setBusy(false) }
   }
 
+  if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="BVN added" text="You can now hold more in Care Purse and pay any bank account."
+    onClose={onClose} primary={{ label: 'Done', onClick: onClose }} />
+  if (down) return <OutcomeSheet kind="problem" eyebrow="Add your BVN" title="We can’t reach the ID service" text={down.text}
+    onClose={onClose} primary={{ label: 'Try again', onClick: () => { const r = down.retry; setDown(null); r() } }} secondary={{ label: 'Close', onClick: onClose }} />
   if (step === 'you' && rec) return (
     <Sheet eyebrow="Add your BVN" title="Is this you?" onClose={onClose}
       foot={<><button type="button" className="btn soft" onClick={() => { setRec(null); setBvn(''); setStep('number') }}>That’s not me</button><button type="button" className="btn" onClick={() => setStep('code')}>Yes, this is me</button></>}>

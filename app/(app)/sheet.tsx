@@ -11,7 +11,7 @@ import { CrossIcon } from '../icons'
 // was opened from, so the card seems to open up in place; the selfie, which
 // needs the person's full attention, `centred` on the screen. On a phone,
 // always from the bottom of the screen.
-export function Sheet({ title, eyebrow, lede, onClose, foot, children, centred }: {
+export function Sheet({ title, eyebrow, lede, onClose, foot, children, centred, quietTitle }: {
   title: string
   eyebrow?: string
   lede?: string
@@ -19,6 +19,8 @@ export function Sheet({ title, eyebrow, lede, onClose, foot, children, centred }
   foot?: React.ReactNode
   children?: React.ReactNode
   centred?: boolean
+  // The title is for screen readers only: the body says it (OutcomeSheet).
+  quietTitle?: boolean
 }) {
   const [host, setHost] = useState<HTMLElement | null | undefined>(undefined)
   const own = useRef<HTMLDivElement>(null)
@@ -52,7 +54,7 @@ export function Sheet({ title, eyebrow, lede, onClose, foot, children, centred }
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           {eyebrow && <span className="lbl">{eyebrow}</span>}
-          <h2>{title}</h2>
+          <h2 className={quietTitle ? 'sr' : undefined}>{title}</h2>
           {lede && <p>{lede}</p>}
           <button type="button" className="modal-close" onClick={onClose} aria-label="Close"><CrossIcon /></button>
         </div>

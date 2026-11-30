@@ -75,7 +75,6 @@ export function Receipt({ m, onClose }: { m: Movement; onClose: () => void }) {
             onClick={() => navigator.clipboard?.writeText(m.transaction_id ?? '').then(() => setCopied(true), () => {})}>{copied ? 'Copied' : 'Copy'}</button>
         </dd></div>}
       </dl>
-      {m.transaction_id && <p className="small center">Quote this ID if you ever ask us, or the business, about this payment.</p>}
     </Sheet>
   )
 }

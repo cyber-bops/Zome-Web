@@ -6,6 +6,7 @@ import { call, Refused } from '@/lib/client'
 import { BvnSheet } from './bvn'
 import { LinkSheet } from './link'
 import { Sheet } from './sheet'
+import { OutcomeSheet } from './outcome'
 import { LiveSelfie, type Answer, type Challenge, SELFIE_CONSENT } from './live-selfie'
 
 // The set-up steps the web can do, in the app's words (IdentityScenes,
@@ -13,6 +14,9 @@ import { LiveSelfie, type Answer, type Challenge, SELFIE_CONSENT } from './live-
 // /v1/me/selfie, /v1/me/phone/code and /confirm, /v1/me/next-of-kin.
 
 export const onTheWeb = new Set(['bvn', 'nin', 'selfie', 'phone', 'next_of_kin', 'bank_account'])
+// The ID service (or our account with it) can't answer: said in a sheet of
+// its own, with a retry, not under the field (it isn't the person's to fix).
+export const unreachable = (e: unknown) => e instanceof Refused && e.type === 'Unavailable'
 const words = (e: unknown) => !(e instanceof Refused) ? 'That didn’t work this time. Please try again.'
   : e.status === 404 ? 'This isn’t available right now. Try again later.' : e.message
 
@@ -41,6 +45,9 @@ function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
   const [review, setReview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+  const [bvnNext, setBvnNext] = useState(false)
+  const [down, setDown] = useState<string | null>(null)
   const nameOk = !askName || name.trim().split(/\s+/).length >= 2
   const go = async () => {
     if (nin.length !== 11) { setProblem('Enter all 11 digits.'); return }
@@ -50,12 +57,18 @@ function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
       const r = await call<NinResult>('me/nin', 'POST', askName ? { nin, name: name.trim() } : { nin })
       router.refresh()
       if (r.status === 'review') { setReview(r.message || 'We’re checking the name on your NIN. We’ll email you.'); return }
-      onClose(); onDone('NIN confirmed')
+      setDone(true)
     } catch (e) {
       if (e instanceof Refused && e.type === 'NameNeeded') { setAskName(true); setProblem(null) }
+      else if (unreachable(e)) setDown(words(e))
       else setProblem(words(e))
     } finally { setBusy(false) }
   }
+  if (bvnNext) return <BvnSheet onClose={onClose} onDone={onDone} />
+  if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="NIN confirmed" text="Payments are unlocked. Add your BVN next to hold more and pay any bank account."
+    onClose={onClose} primary={{ label: 'Add BVN', onClick: () => setBvnNext(true) }} secondary={{ label: 'Later', onClick: onClose }} />
+  if (down) return <OutcomeSheet kind="problem" eyebrow="Confirm your NIN" title="We can’t reach the ID service" text={down}
+    onClose={onClose} primary={{ label: 'Try again', onClick: () => { setDown(null); go() } }} secondary={{ label: 'Close', onClick: onClose }} />
   if (review) return (
     <Sheet eyebrow="Your NIN" title="We’re checking it" lede={review} onClose={onClose}
       foot={<button type="button" className="btn" onClick={onClose}>Done</button>}>
@@ -87,6 +100,7 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
   const send = async (channel: 'sms' | 'whatsapp') => {
     setBusy(true); setProblem(null)
     try { const r = await call<{ phone: string }>('me/phone/code', 'POST', { phone, channel }); setSentTo(r.phone); setCode(''); setStep('code') }
@@ -95,9 +109,11 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
   const confirm = async () => {
     if (code.length !== 6) return
     setBusy(true); setProblem(null)
-    try { await call('me/phone/confirm', 'POST', { code }); router.refresh(); onClose(); onDone('Phone number confirmed') }
+    try { await call('me/phone/confirm', 'POST', { code }); router.refresh(); setDone(true) }
     catch (e) { setProblem(words(e)); setCode('') } finally { setBusy(false) }
   }
+  if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="Phone number confirmed" text="We’ll use it to reach you about your account and your money."
+    onClose={onClose} primary={{ label: 'Done', onClick: onClose }} />
   if (step === 'code') return (
     <Sheet eyebrow="Phone number" title="Enter the code" lede={`We sent it to ${sentTo}.`} onClose={onClose}
       foot={<><button type="button" className="btn soft" disabled={busy} onClick={() => { setProblem(null); setStep('number') }}>Didn’t get it?</button><button type="button" className="btn" disabled={busy || code.length !== 6} onClick={confirm}>{busy ? 'Checking…' : 'Continue'}</button></>}>
@@ -127,9 +143,12 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
   const plain = (e: unknown) => e instanceof Refused && e.status !== 404 ? e : new Error(words(e))
   const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', { consent: SELFIE_CONSENT }).catch(e => { throw plain(e) }), [])
   const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a).catch(e => { throw plain(e) }) }, [])
+  const [done, setDone] = useState(false)
+  if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="Selfie matched" text="Thanks for confirming it’s really you."
+    onClose={onClose} primary={{ label: 'Done', onClick: onClose }} />
   return (
     <Sheet eyebrow="Set up" title="Take a selfie" onClose={onClose} centred>
-      <LiveSelfie start={start} submit={submit} onDone={() => { router.refresh(); onClose(); onDone('Selfie matched') }} />
+      <LiveSelfie start={start} submit={submit} onDone={() => { router.refresh(); setDone(true) }} />
     </Sheet>
   )
 }

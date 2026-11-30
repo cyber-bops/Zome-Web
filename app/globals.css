@@ -236,7 +236,20 @@ h1, h2, h3, p { margin: 0; }
 .quick button { height: 36px; border-radius: 9px; background: var(--key); font-family: var(--f-mono); font-size: 12.5px; box-shadow: 0 0 0 1px var(--rule) inset; }
 .quick button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .small { font-size: 13.5px; color: var(--ink-2); margin-top: 12px; }
-.err { font-size: 13.5px; color: var(--red); margin-top: 12px; }
+.err {
+  display: flex; gap: 10px; align-items: flex-start;
+  font-size: 13.5px; line-height: 1.45; color: var(--red);
+  background: color-mix(in srgb, var(--red) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 20%, transparent);
+  border-radius: 14px; padding: 10px 12px; margin-top: 12px;
+  animation: err-in .22s ease-out;
+}
+.err::before {
+  content: ""; flex: none; width: 18px; height: 18px; margin-top: 1px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.1 5h2.2v7h-2.2zm0 9h2.2v2.2h-2.2z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.1 5h2.2v7h-2.2zm0 9h2.2v2.2h-2.2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@keyframes err-in { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .err { animation: none; } }
 .kv { display: grid; border-top: 1.5px dashed var(--rule); font-size: 14.5px; margin: 0; }
 .kv div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1.5px dashed var(--rule); }
 .kv dt { color: var(--ink-3); } .kv dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
@@ -735,7 +748,7 @@ body { background: #FFFFFF; }
 .ps-body .amt.rolling { justify-content: center; }
 .ps-note { min-height: 18px; font-size: 13px; color: var(--ink-3); margin: 4px 0 0; }
 .ps-body .quick { margin-top: 18px; }
-.ps-body .err { text-align: center; }
+.ps-body .err { text-align: left; }
 .way-bar { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 10px 16px 0; padding: 12px 14px; background: var(--tile); border-radius: 18px; text-align: left; }
 .way-bar b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .way-bar .grow > span { font-size: 12px; color: var(--ink-3); }
@@ -1089,3 +1102,30 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
 .selfie-consent .small { margin: 0; }
 .selfie-consent-text a, .selfie-consent .small a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .selfie-consent .btn { justify-self: center; margin-top: 4px; }
+
+/* The end of a check (outcome.tsx): the selfie's ring and disc, closing
+   green with its tick; or still, with a mark, when it couldn't be done. */
+.outcome { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 4px 0 2px; }
+.outcome-stage { position: relative; width: 116px; aspect-ratio: 1; display: grid; place-items: center; margin-bottom: 12px; }
+.outcome-disc { width: calc(100% - 22px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--key); }
+.outcome-stage .arc { stroke-dashoffset: 0; }
+.outcome-stage.done .arc { stroke: var(--green); }
+.outcome-stage.done .outcome-disc { background: color-mix(in srgb, var(--green) 12%, #fff); }
+.outcome-stage.problem .arc { opacity: 0; }
+.outcome-stage.problem .outcome-disc { background: color-mix(in srgb, var(--pink, #FF95E8) 10%, var(--key)); }
+.outcome-disc > svg { width: 46px; height: 46px; }
+.outcome-bang path { fill: none; stroke: var(--red); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.outcome-bang circle { fill: var(--red); }
+.outcome-title { font-size: 19px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+.outcome-text { margin: 0; max-width: 34ch; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .outcome-stage.done .arc { stroke-dashoffset: 100; animation: outcome-close .7s cubic-bezier(.2,.9,.25,1.15) .05s forwards; }
+  @keyframes outcome-close { to { stroke-dashoffset: 0; } }
+  .outcome-stage.done { animation: pop .55s cubic-bezier(.2,1.6,.4,1) .6s; }
+  .outcome-stage.done .selfie-tick path { animation-delay: .55s; }
+  .outcome-stage.problem { animation: nudge .55s cubic-bezier(.3,.7,.4,1) .15s; }
+  .outcome-bang path { stroke-dashoffset: 1; animation: draw-tick .35s cubic-bezier(.6,0,.2,1) .2s forwards; }
+  .outcome-bang circle { opacity: 0; animation: outcome-dot .25s ease-out .5s forwards; }
+  @keyframes outcome-dot { to { opacity: 1; } }
+}
+.modal-foot > .btn.outcome-one { grid-column: 1 / -1; justify-self: center; min-width: 48%; }

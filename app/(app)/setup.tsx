@@ -47,7 +47,7 @@ export function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Don
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState(false)
-  const [bvnNext, setBvnNext] = useState(false)
+  const [selfieNext, setSelfieNext] = useState(false)
   const [down, setDown] = useState<string | null>(null)
   const nameOk = !askName || name.trim().split(/\s+/).length >= 2
   const go = async () => {
@@ -65,9 +65,11 @@ export function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Don
       else setProblem(words(e))
     } finally { setBusy(false) }
   }
-  if (bvnNext) return <BvnSheet onClose={onClose} onDone={onDone} />
-  if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="NIN confirmed" text="Payments are unlocked. Add your BVN next to hold more and pay any bank account."
-    onClose={onClose} primary={{ label: 'Add BVN', onClick: () => setBvnNext(true) }} secondary={{ label: 'Later', onClick: onClose }} />
+  // The selfie comes before the BVN (owner, 3 December 2026): with it, a BVN
+  // that matches the NIN is added at once, for one lookup.
+  if (selfieNext) return <SelfieSheet onClose={onClose} onDone={onDone} thenBvn />
+  if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="NIN confirmed" text="Payments are unlocked. Next, a quick selfie to confirm it’s you, then your BVN."
+    onClose={onClose} primary={{ label: 'Take selfie', onClick: () => setSelfieNext(true) }} secondary={{ label: 'Later', onClick: onClose }} />
   if (down) return <OutcomeSheet kind="problem" eyebrow="Confirm your NIN" title="We can’t reach the ID service" text={down}
     onClose={onClose} primary={{ label: 'Try again', onClick: () => { setDown(null); go() } }} secondary={{ label: 'Close', onClick: onClose }} />
   if (review) return (
@@ -140,7 +142,7 @@ function PhoneSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) 
 /** The photo at 720 pixels on its longer side, as JPEG, as the app sends it. */
 // SelfieSheet is the active liveness check (LiveSelfie): a straight face,
 // then the server's two prompts, then the match to the BVN or NIN photo.
-function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
+function SelfieSheet({ onClose, onDone, thenBvn }: { onClose: () => void; onDone: Done; thenBvn?: boolean }) {
   const router = useRouter()
   // Refusals in plain words: never a bare "not found" from the door. The
   // API's own refusals pass through whole, so the selfie can tell them apart.
@@ -148,6 +150,11 @@ function SelfieSheet({ onClose, onDone }: { onClose: () => void; onDone: Done })
   const start = useCallback(() => call<Challenge>('me/selfie/challenge', 'POST', { consent: SELFIE_CONSENT }).catch(e => { throw plain(e) }), [])
   const submit = useCallback(async (a: Answer) => { await call('me/selfie', 'POST', a).catch(e => { throw plain(e) }) }, [])
   const [done, setDone] = useState(false)
+  const [bvnNext, setBvnNext] = useState(false)
+  if (bvnNext) return <BvnSheet onClose={onClose} onDone={onDone} />
+  if (done && thenBvn) return <OutcomeSheet kind="done" eyebrow="Set up" title="Selfie matched"
+    text="Thanks for confirming it’s really you. Add your BVN next to hold more and pay any bank account."
+    onClose={onClose} primary={{ label: 'Add BVN', onClick: () => setBvnNext(true) }} secondary={{ label: 'Later', onClick: onClose }} />
   if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="Selfie matched" text="Thanks for confirming it’s really you."
     onClose={onClose} primary={{ label: 'Done', onClick: onClose }} />
   return (

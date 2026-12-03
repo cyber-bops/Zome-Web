@@ -260,6 +260,7 @@ export function AuthFlow({ mode, googleClientId }: { mode: Mode; googleClientId?
               {problem && <p className="problem" role="alert">{problem}</p>}
               <button className="btn lg wide" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Continue with email'}</button>
               {google && <><div className="or">or</div>{google}</>}
+              <p className="auth-fine">By clicking Continue, you agree to Zome’s <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and acknowledge our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
               <p className="auth-alt">Already have an account? <Link href="/sign-in" className="link-btn">Log in</Link></p>
             </form>
           )}

@@ -79,6 +79,8 @@ h1, h2, h3, p { margin: 0; }
 .steps { display: flex; gap: 6px; margin-bottom: 22px; } .steps i { flex: 1; height: 2px; background: var(--rule); } .steps i.on { background: var(--ink); }
 .auth-title { font-size: 30px; font-weight: 400; letter-spacing: -.035em; line-height: 1.1; }
 .auth-sub { color: var(--ink-2); margin: 8px 0 26px; }
+.auth-fine { text-align: center; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; margin-top: 18px; }
+.auth-fine a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .auth-alt { text-align: center; color: var(--ink-2); font-size: 13.5px; margin-top: 20px; }
 .or { display: flex; align-items: center; gap: 12px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin: 16px 0; }
 .or::before, .or::after { content: ""; flex: 1; border-top: 1.5px dashed var(--rule); }

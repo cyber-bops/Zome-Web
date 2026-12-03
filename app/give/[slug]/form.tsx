@@ -90,7 +90,7 @@ export function GiveForm({ slug, page, fund }: { slug: string; page: GivingPage;
       {fund ? <>
         <p className="give-note"><b>Held for care. Paid directly to verified hospitals, clinics and pharmacies.</b> Gifts are collected by licensed payment partners and paid only to verified medical providers, never to personal bank accounts.</p>
         <p className="give-note">A single transfer of ₦5,000,000 or more is checked by the bank first, so it can take a little longer to show.</p>
-        <p className="give-note">By giving, you agree to the <a href="/terms#11" target="_blank" rel="noopener">Care Fund terms</a>.</p>
+        <p className="give-note">By giving, you agree to the <a href="/terms#9" target="_blank" rel="noopener">Care Fund terms</a>.</p>
       </> : <p className="give-note">{`This money is for ${page.first_name}’s care: clinics, pharmacies and labs. It can’t be taken out as cash.`}</p>}
       {problem && <p className="err" role="alert">{problem}</p>}
       <button type="submit" className="btn wide lg give-go" disabled={busy || !amount || !name.trim() || !email.includes('@')}>{busy ? 'Setting up…' : amount ? `Give ${naira(amount, true)}` : 'Give'}</button>

@@ -1,6 +1,7 @@
 import { checklist, me, pinState, purse } from '@/server/api'
 import { BankCard } from '../link'
 import { AccountActions } from './controls'
+import { DeleteAccount } from './delete'
 import { Security } from './security'
 import { Steps } from './steps'
 import { ProfilePhoto } from './photo'
@@ -27,6 +28,10 @@ export default async function ProfilePage() {
           <AccountActions />
         </section>
         <Security pin={pin} />
+        <section className="sheet-paper">
+          <h2>Your account</h2>
+          <DeleteAccount />
+        </section>
       </div>
       <div>
         {list && <Steps list={list} />}

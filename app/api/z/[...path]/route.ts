@@ -61,7 +61,8 @@ async function forward(request: Request, { params }: { params: Promise<{ path: s
       jar.set(SESSION_COOKIE, data.token, { ...SESSION_COOKIE_OPTIONS, maxAge: sessionCookieAge(data.expires_at) })
       return NextResponse.json({ user_id: data.user_id, new_account: data.new_account === true })
     }
-    if (path === 'auth/sign-out' || path === 'auth/sign-out-all') {
+    // Deleting the account ends its session with it.
+    if (path === 'auth/sign-out' || path === 'auth/sign-out-all' || (path === 'me' && request.method === 'DELETE')) {
       jar.delete(SESSION_COOKIE)
     }
     return NextResponse.json(data ?? {})

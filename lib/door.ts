@@ -11,6 +11,8 @@ const allowed: Array<[string, RegExp]> = [
   // The profile photo (ADR-0063).
   ['PUT', /^me\/photo$/],
   ['DELETE', /^me\/photo$/],
+  // Delete account (ADR-0068).
+  ['DELETE', /^me$/],
   // Identity: the BVN, with a code to the phone on its record (ADR-0052 §16).
   // The family link: the person's own, and the giving page anyone may open (ADR-0053 §6).
   ['GET', /^me\/gift-link$/],

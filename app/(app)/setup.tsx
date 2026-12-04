@@ -122,7 +122,7 @@ function NinFaceSheet({ onClose, onVerified, onReview }: { onClose: () => void; 
     else onVerified(r?.full_name ?? '')
   }
   return (
-    <Sheet eyebrow="Confirm your NIN" title="Your NIN name is different" centred onClose={onClose}>
+    <Sheet eyebrow="Confirm your NIN" title="Let’s quickly confirm it’s you" centred onClose={onClose}>
       <LiveSelfie start={start} submit={submit} onDone={finished} />
     </Sheet>
   )

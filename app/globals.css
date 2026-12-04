@@ -1158,15 +1158,11 @@ svg.zw { display: block; width: auto !important; height: 13px !important; color:
   @keyframes working-sweep { from { left: -35%; } to { left: 100%; } }
 }
 
-/* Put Zome on the home screen (owner, 4 December 2026). */
-.install { display: flex; align-items: center; gap: 12px; background: var(--paper); border-radius: 14px; padding: 12px 14px; margin: 0 0 14px;
-  box-shadow: 0 0 0 1px var(--rule) inset; }
-.install img { border-radius: 10px; flex: none; }
-.install-words { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13px; color: var(--ink-2); }
-.install-words b { color: var(--ink); font-weight: 600; }
-.install-words > b { font-size: 14px; }
+/* Put Zome on the home screen (owner, 4 December 2026): one quiet line. */
+.install { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 2px; border-bottom: 1px solid var(--rule);
+  font-size: 13px; color: var(--ink-2); }
+.install > span { flex: 1; min-width: 0; }
+.install-go { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.install-x { font-size: 18px; line-height: 1; color: var(--ink-3); padding: 0 2px; }
 .share-ic { vertical-align: -2px; margin: 0 1px; }
-.install-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
-.install-actions .btn.small-btn { margin-left: 0; }
-.install-later { font-size: 12px; color: var(--ink-3); padding: 2px 0; }
 @media (display-mode: standalone) { .install { display: none; } }

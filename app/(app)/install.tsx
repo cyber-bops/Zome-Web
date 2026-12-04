@@ -60,18 +60,10 @@ export function InstallPrompt() {
 
   return (
     <aside className="install" aria-label="Install Zome">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icon-192.png" alt="" width={40} height={40} />
-      <div className="install-words">
-        <b>Put Zome on your home screen</b>
-        {android
-          ? <span>Opens like an app, full screen, in one tap.</span>
-          : <span>Tap <ShareIcon /> Share, then <b>Add to Home Screen</b>.</span>}
-      </div>
-      <div className="install-actions">
-        {android && <button type="button" className="btn small-btn" onClick={install}>Install</button>}
-        <button type="button" className="install-later" onClick={later}>Not now</button>
-      </div>
+      {android
+        ? <><span>Get the Zome app on your home screen.</span><button type="button" className="install-go" onClick={install}>Install</button></>
+        : <span>Get the app: tap <ShareIcon />, then Add to Home Screen.</span>}
+      <button type="button" className="install-x" onClick={later} aria-label="Not now">×</button>
     </aside>
   )
 }

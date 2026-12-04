@@ -122,8 +122,7 @@ function NinFaceSheet({ onClose, onVerified, onReview }: { onClose: () => void; 
     else onVerified(r?.full_name ?? '')
   }
   return (
-    <Sheet eyebrow="Confirm your NIN" title="Take a quick selfie" centred onClose={onClose}
-      lede="The name on your NIN is different from the one on Zome, so we’ll match your face to your NIN photo instead. This also counts as your selfie step.">
+    <Sheet eyebrow="Confirm your NIN" title="Your NIN name is different" centred onClose={onClose}>
       <LiveSelfie start={start} submit={submit} onDone={finished} />
     </Sheet>
   )

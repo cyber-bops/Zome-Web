@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 
-// A quiet line asking to put Zome on the home screen. Android (Chrome) gets
-// an Install button that opens the phone's own prompt; an iPhone has no such
+// A quiet line asking to put Zome on the home screen. Android, and Chrome or
+// Edge on a computer, get an Install button that opens the phone's own prompt; an iPhone has no such
 // prompt in any browser, so it gets the two taps to make. Hidden once installed, and
 // for 30 days after "Not now".
 
@@ -25,12 +25,14 @@ export function InstallPrompt() {
   const [android, setAndroid] = useState<InstallEvent | null>(null)
   const [iphone, setIphone] = useState(false)
   const [hidden, setHidden] = useState(true)
+  const [phone, setPhone] = useState(true)
 
   useEffect(() => {
     const standalone = window.matchMedia('(display-mode: standalone)').matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true
     if (standalone || dismissedRecently()) return
     const ua = navigator.userAgent
+    setPhone(/Android|iPhone|iPad|iPod|Mobile/.test(ua) || navigator.maxTouchPoints > 1)
     const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
     // Every browser on an iPhone can add Zome to the home screen from its
     // Share button (Safari always; Chrome, Edge and Firefox since iOS 16.4).
@@ -62,7 +64,7 @@ export function InstallPrompt() {
   return (
     <aside className="install" aria-label="Install Zome">
       {android
-        ? <><span>Get the Zome app on your home screen.</span><button type="button" className="install-go" onClick={install}>Install</button></>
+        ? <><span>{phone ? 'Get the Zome app on your home screen.' : 'Install Zome on this computer.'}</span><button type="button" className="install-go" onClick={install}>Install</button></>
         : <span>Get the app: tap <ShareIcon />, then Add to Home Screen.</span>}
       <button type="button" className="install-x" onClick={later} aria-label="Not now">×</button>
     </aside>

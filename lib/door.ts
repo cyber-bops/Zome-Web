@@ -34,6 +34,7 @@ const allowed: Array<[string, RegExp]> = [
   ['POST', /^me\/bvn$/],
   ['POST', /^me\/bvn\/(confirm|selfie\/challenge)$/],
   ['POST', /^me\/nin$/],
+  ['POST', /^me\/nin\/(confirm|selfie\/challenge)$/],
   ['POST', /^me\/selfie(\/challenge)?$/],
   ['POST', /^me\/phone\/(code|confirm)$/],
   ['GET', /^me\/next-of-kin$/],
@@ -98,5 +99,5 @@ export function passedQuery(path: string, given: URLSearchParams): string {
 export function bodyLimit(path: string): number {
   if (path === 'me/photo') return 1_500_000 // a photo, at most 1 MB as base64
   // A selfie's photos: the selfie itself, and the BVN confirmed by one.
-  return path === 'me/selfie' || path === 'me/bvn/confirm' ? 5 * 1024 * 1024 : 16_384
+  return path === 'me/selfie' || path === 'me/bvn/confirm' || path === 'me/nin/confirm' ? 5 * 1024 * 1024 : 16_384
 }

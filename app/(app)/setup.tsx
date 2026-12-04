@@ -34,10 +34,13 @@ function Digits({ id, value, set, length, onEnter }: { id: string; value: string
 }
 
 // NinSheet confirms a NIN (NIN first, ADR-0027). A clear name match is
-// confirmed at once; anything else waits for a person at Zome (202, status
-// "review"), and the sheet says so. If Zome has no name for the person yet,
-// it asks for one, to match against the record.
-type NinResult = { status: 'verified' | 'review'; message?: string }
+// confirmed at once. A name that differs asks for a selfie straight away
+// (202, status "selfie"; owner, 4 December 2026): a face that matches the NIN
+// photo confirms it under the NIN's name, and only one that doesn't waits for
+// a person at Zome (status "review"). If Zome has no name for the person yet,
+// it asks for one, to match against the record. Either way the account takes
+// the name on the NIN, and the sheet says so.
+type NinResult = { status: 'verified' | 'review' | 'selfie'; message?: string; full_name?: string }
 export function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
   const router = useRouter()
   const [nin, setNin] = useState('')
@@ -49,6 +52,9 @@ export function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Don
   const [done, setDone] = useState(false)
   const [selfieNext, setSelfieNext] = useState(false)
   const [down, setDown] = useState<string | null>(null)
+  const [needsFace, setNeedsFace] = useState(false)
+  const [faceDone, setFaceDone] = useState(false)
+  const [fullName, setFullName] = useState('')
   const nameOk = !askName || name.trim().split(/\s+/).length >= 2
   const go = async () => {
     if (nin.length !== 11) { setProblem('Enter all 11 digits.'); return }
@@ -58,6 +64,8 @@ export function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Don
       const r = await call<NinResult>('me/nin', 'POST', askName ? { nin, name: name.trim() } : { nin })
       router.refresh()
       if (r.status === 'review') { setReview(r.message || 'We’re checking the name on your NIN. We’ll email you.'); return }
+      if (r.status === 'selfie') { setNeedsFace(true); return }
+      setFullName(r.full_name ?? '')
       setDone(true)
     } catch (e) {
       if (e instanceof Refused && e.type === 'NameNeeded') { setAskName(true); setProblem(null) }
@@ -68,16 +76,22 @@ export function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Don
   // The selfie comes before the BVN (owner, 3 December 2026): with it, a BVN
   // that matches the NIN is added at once, for one lookup.
   if (selfieNext) return <SelfieSheet onClose={onClose} onDone={onDone} thenBvn />
-  if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="NIN confirmed" text="Payments are unlocked. Next, a quick selfie to confirm it’s you, then your BVN."
-    onClose={onClose} primary={{ label: 'Take selfie', onClick: () => setSelfieNext(true) }} secondary={{ label: 'Later', onClick: onClose }} />
-  if (down) return <OutcomeSheet kind="problem" eyebrow="Confirm your NIN" title="We can’t reach the ID service" text={down}
-    onClose={onClose} primary={{ label: 'Try again', onClick: () => { setDown(null); go() } }} secondary={{ label: 'Close', onClick: onClose }} />
+  const renamed = fullName ? `Your name on Zome is now ${fullName}, as on your NIN. ` : ''
   if (review) return (
     <Sheet eyebrow="Your NIN" title="We’re checking it" lede={review} onClose={onClose}
       foot={<button type="button" className="btn" onClick={onClose}>Done</button>}>
       <p className="small">You don’t need to do anything else. Once it’s confirmed, payments unlock.</p>
     </Sheet>
   )
+  if (done && faceDone) return <OutcomeSheet kind="done" eyebrow="Set up" title="NIN confirmed" text={`${renamed}Payments are unlocked, and your selfie is done too.`}
+    onClose={onClose} primary={{ label: 'Done', onClick: onClose }} />
+  if (done) return <OutcomeSheet kind="done" eyebrow="Set up" title="NIN confirmed" text={`${renamed}Payments are unlocked. Next, a quick selfie to confirm it’s you, then your BVN.`}
+    onClose={onClose} primary={{ label: 'Take selfie', onClick: () => setSelfieNext(true) }} secondary={{ label: 'Later', onClick: onClose }} />
+  if (needsFace) return <NinFaceSheet onClose={onClose}
+    onVerified={name => { setFullName(name); setFaceDone(true); setDone(true); router.refresh() }}
+    onReview={message => { setReview(message); router.refresh() }} />
+  if (down) return <OutcomeSheet kind="problem" eyebrow="Confirm your NIN" title="We can’t reach the ID service" text={down}
+    onClose={onClose} primary={{ label: 'Try again', onClick: () => { setDown(null); go() } }} secondary={{ label: 'Close', onClick: onClose }} />
   return (
     <Sheet eyebrow="Set up" title="Confirm your NIN" lede="It’s on your NIN slip or the NIMC app. Can’t find it? Dial *346#." onClose={onClose}
       foot={<><button type="button" className="btn soft" onClick={onClose}>Cancel</button><button type="button" className="btn" disabled={busy || nin.length !== 11 || !nameOk} onClick={go}>{busy ? 'Checking…' : 'Continue'}</button></>}>
@@ -92,6 +106,25 @@ export function NinSheet({ onClose, onDone }: { onClose: () => void; onDone: Don
           onChange={e => { setProblem(null); setName(e.target.value.slice(0, 120)) }} onKeyDown={e => { if (e.key === 'Enter') go() }} />
       </div>}
       {problem && <p className="err" role="alert">{problem}</p>}
+    </Sheet>
+  )
+}
+
+// NinFaceSheet is the selfie that settles a NIN whose name differs from the
+// one on Zome: matched to the NIN photo, it confirms the NIN at once.
+function NinFaceSheet({ onClose, onVerified, onReview }: { onClose: () => void; onVerified: (name: string) => void; onReview: (message: string) => void }) {
+  const result = useRef<NinResult | null>(null)
+  const start = useCallback(() => call<Challenge>('me/nin/selfie/challenge', 'POST', { consent: SELFIE_CONSENT }), [])
+  const submit = useCallback(async (a: Answer) => { result.current = await call<NinResult>('me/nin/confirm', 'POST', a) }, [])
+  const finished = () => {
+    const r = result.current
+    if (r?.status === 'review') onReview(r.message || 'A person at Zome will check your NIN. We’ll email you.')
+    else onVerified(r?.full_name ?? '')
+  }
+  return (
+    <Sheet eyebrow="Confirm your NIN" title="Take a quick selfie" centred onClose={onClose}
+      lede="The name on your NIN is different from the one on Zome, so we’ll match your face to your NIN photo instead. This also counts as your selfie step.">
+      <LiveSelfie start={start} submit={submit} onDone={finished} />
     </Sheet>
   )
 }

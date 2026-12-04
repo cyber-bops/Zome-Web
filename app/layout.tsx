@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { ServiceWorker } from './sw-register'
 
 export const metadata: Metadata = {
   title: 'Zome',
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" result="t" /><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" /></filter>
         </svg>
         {children}
+        <ServiceWorker />
       </body>
     </html>
   )

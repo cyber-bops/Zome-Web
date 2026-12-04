@@ -4,6 +4,7 @@ import { me } from '@/server/api'
 import { ZomeMark, ZomeWordmark } from '../mark'
 import { FacePrompt } from './face-prompt'
 import { IdleGuard } from './idle'
+import { InstallPrompt } from './install'
 import { Tabs, TopLinks } from './nav'
 
 // Every page behind sign-in: the wordmark, the pages in mono capitals, and
@@ -20,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <TopLinks />
         <Link href="/profile" className="me"><span className="name">{name}</span><span className={who.photo_url ? 'avatar has-photo' : 'avatar'}>{/* eslint-disable-next-line @next/next/no-img-element */}{who.photo_url ? <img src={who.photo_url} alt="" referrerPolicy="no-referrer" /> : initials}</span></Link>
       </header>
-      <main className="app">{children}</main>
+      <main className="app"><InstallPrompt />{children}</main>
       <Tabs />
       <IdleGuard />
       <FacePrompt />

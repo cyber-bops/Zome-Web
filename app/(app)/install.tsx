@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react'
 
-// A quiet card asking to put Zome on the home screen. Android (Chrome) gets
-// an Install button that opens the phone's own prompt; iPhone (Safari) has no
-// such prompt, so it gets the two taps to make. Hidden once installed, and
+// A quiet line asking to put Zome on the home screen. Android (Chrome) gets
+// an Install button that opens the phone's own prompt; an iPhone has no such
+// prompt in any browser, so it gets the two taps to make. Hidden once installed, and
 // for 30 days after "Not now".
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
@@ -32,8 +32,9 @@ export function InstallPrompt() {
     if (standalone || dismissedRecently()) return
     const ua = navigator.userAgent
     const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-    const safari = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)
-    if (safari) { setIphone(true); setHidden(false) }
+    // Every browser on an iPhone can add Zome to the home screen from its
+    // Share button (Safari always; Chrome, Edge and Firefox since iOS 16.4).
+    if (ios) { setIphone(true); setHidden(false) }
     const onPrompt = (e: Event) => { e.preventDefault(); setAndroid(e as InstallEvent); setHidden(false) }
     const onInstalled = () => setHidden(true)
     window.addEventListener('beforeinstallprompt', onPrompt)
